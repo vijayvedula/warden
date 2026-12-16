@@ -37,7 +37,8 @@ jobs:
   # Python SDK: lint + unit tests + end-to-end conformance against the real
   # `warden` binary (SDK-built tokens must verify under `warden token verify`).
   sdk:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now 26.04, which has no Python 3.9 (the SDK's oldest supported version).
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.9", "3.12"]
