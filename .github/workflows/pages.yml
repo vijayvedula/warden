@@ -5,6 +5,7 @@ name: Docs (GitHub Pages)
 # explainers never leak.
 #   /        -> explainers gallery + decks
 #   /guide/  -> user guide
+#   /advisor/ -> Microsoft 365 Copilot Security Advisor (a prebuilt static app, see docs/advisor/README.md)
 #
 # One-time setup after making the repo public:
 #   Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
@@ -16,6 +17,7 @@ on:
     paths:
       - "docs/guide/**"
       - "docs/explainers/**"
+      - "docs/advisor/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch: {}
 
@@ -42,11 +44,13 @@ jobs:
           mdbook-version: latest
       - name: Build the user guide
         run: mdbook build docs/guide
-      - name: Assemble site (explainers at root, guide under /guide)
+      - name: Assemble site (explainers at root, guide under /guide, advisor under /advisor)
         run: |
-          mkdir -p _site/guide
+          mkdir -p _site/guide _site/advisor
           cp -a docs/explainers/.  _site/         # explainer decks + gallery -> site root
           cp -a docs/guide/book/.  _site/guide/   # mdBook user guide -> /guide/
+          cp -a docs/advisor/.     _site/advisor/ # prebuilt advisor app -> /advisor/
+          rm -f _site/advisor/README.md
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

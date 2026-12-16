@@ -1,0 +1,2266 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#f7f8fa;color:#1f2229}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=dark] body{background:#0c0e12;color:#e2e5f0}@media (prefers-color-scheme: dark){:root:not([data-theme=light]){color-scheme:dark}:root:not([data-theme=light]) body{background:#0c0e12;color:#e2e5f0}}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.legend,.seg,label.tog,#collapse,#fit,#copy,.crumbs,.ticket{display:none!important}
+.phead{position:sticky; top:-18px; z-index:2; margin:-18px -20px 0; padding:18px 20px 12px; background:var(--surface); border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:10px}
+aside > *{flex-shrink:0}
+.prow{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.donebtn{font-size:12px; padding:4px 11px; border-radius:999px}
+.donebtn[aria-pressed="true"]{background:var(--c-cfg); border-color:var(--c-cfg); color:var(--surface); font-weight:600}
+.readybar{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted)}
+.readybar .bar{flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden}
+.readybar .bar i{display:block; height:100%; background:var(--c-cfg)}
+.pacts{display:flex; gap:8px; flex-wrap:wrap}
+.askbtn{background:var(--focus); border-color:var(--focus); color:var(--surface); font-weight:600}
+.ready{font-family:var(--f-mono); font-size:12px; color:var(--c-cfg)}
+.node > *{transition:opacity .2s}
+.node.dim > *{opacity:.3}
+.link{transition:stroke-opacity .2s}
+.link.dim{stroke-opacity:.1}
+.node .prog{fill:var(--c-cfg)}
+.node .count.ok{fill:var(--c-cfg)}
+.kids .n.ok{color:var(--c-cfg)}
+main{grid-template-columns:minmax(0,7fr) minmax(300px,3fr)}
+.canvas{box-shadow:inset -18px 0 22px -22px rgba(0,0,0,.7)}
+aside{box-shadow:inset 18px 0 22px -22px rgba(0,0,0,.7)}
+@media (max-width:820px){ main{grid-template-columns:1fr; grid-template-rows:62vh auto} }
+.codebtn{border-color:var(--focus); color:var(--focus); font-weight:700; background:transparent}
+.codebtn .ico{color:var(--focus)}
+.codebtn:hover{background:color-mix(in srgb, var(--focus) 12%, transparent)}
+.pbar{position:sticky; bottom:-24px; z-index:2; margin:auto -20px -24px; padding:12px 20px 18px; display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -10px 18px -14px rgba(0,0,0,.6)}
+.pbar button{display:inline-flex; align-items:center; gap:7px; white-space:nowrap}
+main{grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) !important; position:relative}
+aside#panel{position:absolute; right:16px; bottom:16px; left:auto; top:auto; z-index:6; width:auto; max-width:min(640px, calc(100% - 32px)); height:auto; min-height:0;
+  overflow:visible; padding:0; margin:0; border:none; background:none; box-shadow:none; display:block; pointer-events:none}
+aside#panel > :not(.pbar){display:none !important}
+aside#panel > .pbar{position:static; margin:0; pointer-events:auto; align-items:center; justify-content:flex-end; padding:10px 12px; border:1px solid var(--line); border-radius:14px;
+  background:var(--surface); box-shadow:0 12px 32px -12px rgba(0,0,0,.7)}
+.pname{display:flex; flex-direction:column; gap:2px; min-width:0; margin-right:auto; padding-right:6px; max-width:300px}
+.pname .pkind{font:600 10px/1.2 var(--f-mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.pname .ptitle{font-weight:700; font-size:13px; line-height:1.3; color:var(--ink, inherit); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+</style><script>(function(){try{var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})();</script></head><body>
+<title>M365 Copilot Data Protection Graph</title><script>(function(){try{var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}})();</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen tool. Toolbar on top; graph canvas left (pan / zoom); detail panel right, stacked below on phones. */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --ink:#1b2130; --muted:#5d6577; --line:#d8dce4; --dot:#dfe3ea;
+  --c-root:#1b2130; --c-control:#1b2130; --c-m365:#6b3fb5; --c-cs:#a3317a; --c-aws:#1f5fbf;
+  --c-threat:#c0352a; --c-mit:#9a6210; --c-cfg:#2b7a56; --focus:#1f5fbf; --hl:#fff1c2;
+  --f-sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-cond:"IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1218; --surface:#171b23; --ink:#e6e9ef; --muted:#9aa3b5; --line:#2b313d; --dot:#1e232d;
+  --c-root:#e6e9ef; --c-control:#e6e9ef; --c-m365:#ad8eea; --c-cs:#e27cbb; --c-aws:#72a6f0;
+  --c-threat:#f2796d; --c-mit:#e2ab4c; --c-cfg:#5cc492; --focus:#72a6f0; --hl:#4a3f12; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f1218; --surface:#171b23; --ink:#e6e9ef; --muted:#9aa3b5; --line:#2b313d; --dot:#1e232d;
+  --c-root:#e6e9ef; --c-control:#e6e9ef; --c-m365:#ad8eea; --c-cs:#e27cbb; --c-aws:#72a6f0;
+  --c-threat:#f2796d; --c-mit:#e2ab4c; --c-cfg:#5cc492; --focus:#72a6f0; --hl:#4a3f12; color-scheme:dark }
+
+html,body{height:100%}
+body{background:var(--bg); color:var(--ink); font-family:var(--f-sans); font-size:14px}
+.app{height:100%; display:grid; grid-template-rows:auto 1fr}
+header{background:var(--surface); border-bottom:1px solid var(--line);
+  padding-block:12px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center}
+.brand{display:flex; flex-direction:column; gap:2px; min-width:0}
+.brand h1{margin:0; font-family:var(--f-cond); font-weight:600; font-size:19px; letter-spacing:.01em; text-wrap:balance}
+.brand .stats{font-family:var(--f-mono); font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.legend{display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend i{width:10px; height:10px; border-radius:50%; display:inline-block}
+.tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-left:auto}
+.search{position:relative}
+.search input{font:inherit; font-size:13px; width:220px; max-width:60vw; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink)}
+button,.btn{font:inherit; font-size:13px; padding:7px 11px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--ink); cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible,a:focus-visible,.node:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.seg button{border:none; border-radius:0; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:7px 10px}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button i{width:8px; height:8px; border-radius:50%; display:inline-block}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--surface)}
+.lanes text{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; fill:var(--muted)}
+.lanes line{stroke:var(--line); stroke-width:1}
+label.tog{display:inline-flex; gap:6px; align-items:center; font-size:12.5px; color:var(--muted); cursor:pointer}
+
+main{display:grid; grid-template-columns:minmax(0,1fr) 420px; min-height:0}
+.canvas{position:relative; min-width:0; min-height:0; overflow:hidden;
+  background-image:radial-gradient(var(--dot) 1px, transparent 1.2px); background-size:22px 22px}
+svg{display:block; width:100%; height:100%; cursor:grab; touch-action:none}
+svg:active{cursor:grabbing}
+.hint{position:absolute; left:max(12px, env(safe-area-inset-left, 0px)); bottom:max(10px, env(safe-area-inset-bottom, 0px)); font-size:11.5px; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px}
+.link{fill:none; stroke-width:1.4px; stroke-opacity:.45}
+.node text{font-family:var(--f-sans); font-size:12.5px; fill:var(--ink); paint-order:stroke; stroke:var(--bg); stroke-width:4px; stroke-linejoin:round}
+.node .count{fill:var(--muted); font-family:var(--f-mono); font-size:11px}
+.node.t-control text{font-family:var(--f-cond); font-weight:600; font-size:14px}
+.node.t-root text{font-family:var(--f-cond); font-weight:600; font-size:16px}
+.node.t-estate text{font-weight:600}
+.node{cursor:pointer; outline:none}
+.node .ring{fill:none; stroke:var(--focus); stroke-width:2px; opacity:0}
+.node.sel .ring{opacity:1}
+.node.sel text{font-weight:600}
+.node.match text{stroke:var(--hl); stroke-width:6px}
+
+aside{background:var(--surface); border-left:1px solid var(--line); overflow:auto; min-width:0;
+  padding-block:18px 24px; padding-left:20px; padding-right:max(20px, env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:16px}
+.chip{align-self:flex-start; font-family:var(--f-mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border-radius:4px; color:var(--surface)}
+aside h2{margin:0; font-family:var(--f-cond); font-weight:600; font-size:21px; line-height:1.25; text-wrap:balance}
+.crumbs{display:flex; flex-wrap:wrap; gap:4px; font-size:12px; color:var(--muted)}
+.crumbs button{border:none; padding:2px 4px; background:none; color:var(--muted); text-decoration:underline; text-underline-offset:2px; font-size:12px}
+.crumbs .sep{opacity:.6}
+.desc{margin:0; line-height:1.55; color:var(--ink); max-width:62ch}
+.chain{display:flex; flex-direction:column; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.chain div{padding:9px 12px; border-left:4px solid; font-size:13px; line-height:1.4; display:flex; flex-direction:column; gap:2px}
+.chain div + div{border-top:1px solid var(--line)}
+.chain b{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.kids h3{margin:0 0 8px; font-family:var(--f-mono); font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.kids ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.kids li button{width:100%; text-align:left; display:flex; gap:10px; align-items:flex-start; line-height:1.4; padding:8px 10px}
+.kids li i{flex:none; width:9px; height:9px; border-radius:50%; margin-top:5px}
+.kids li .n{margin-left:auto; font-family:var(--f-mono); font-size:11px; color:var(--muted); flex:none}
+.actions{display:flex; flex-wrap:wrap; gap:8px}
+.actions a{color:var(--focus)}
+.rb{display:flex; flex-direction:column; gap:14px; border-top:1px solid var(--line); padding-top:16px}
+.rb-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.rb h3,.rb dt{margin:0; font-family:var(--f-mono); font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.rb .ttl{font-family:var(--f-cond); font-weight:600; font-size:16px; letter-spacing:0; text-transform:none; color:var(--ink)}
+.rb .where{font-family:var(--f-mono); font-size:12px; line-height:1.55; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px; overflow-wrap:anywhere}
+.rb ol{margin:0; padding:0; list-style:none; counter-reset:s; display:flex; flex-direction:column; gap:9px}
+.rb ol li{counter-increment:s; display:grid; grid-template-columns:22px minmax(0,1fr); gap:9px; font-size:13.5px; line-height:1.5}
+.rb ol li::before{content:counter(s); width:20px; height:20px; border-radius:50%; display:grid; place-items:center; margin-top:1px;
+  font-family:var(--f-mono); font-size:10.5px; background:var(--c-cfg); color:var(--surface)}
+.rb.threat ol li::before{background:var(--c-threat)}
+.rb dl{margin:0; display:flex; flex-direction:column; gap:12px}
+.rb dl div{display:flex; flex-direction:column; gap:4px}
+.rb dd{margin:0; font-size:13.5px; line-height:1.5}
+.rb .watch{border-left:3px solid var(--c-threat); padding-left:10px}
+.rb .done{border-left:3px solid var(--c-mit); padding-left:10px; font-size:13.5px; line-height:1.5; margin:0}
+.rb code{font-family:var(--f-mono); font-size:12px; background:var(--bg); border:1px solid var(--line); border-radius:3px; padding:0 4px; overflow-wrap:anywhere}
+.rb-none{font-size:13px; color:var(--muted); margin:0}
+textarea{width:100%; min-height:160px; font-family:var(--f-mono); font-size:11px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; box-sizing:border-box}
+.toast{position:fixed; right:max(16px, env(safe-area-inset-right, 0px)); bottom:max(16px, env(safe-area-inset-bottom, 0px)); background:var(--ink); color:var(--bg); padding:9px 14px; border-radius:6px; font-size:13px}
+
+@media (max-width:860px){
+  html,body{height:auto}
+  .app{height:auto}
+  main{grid-template-columns:1fr; grid-template-rows:68vh auto}
+  aside{border-left:none; border-top:1px solid var(--line); padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px))}
+  .tools{margin-left:0}
+}
+
+/* lebu theme */
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --ink:#1f2229; --muted:#4a5160; --line:rgba(20,22,30,.12); --dot:rgba(20,22,30,.08);
+  --c-root:#1f2229; --c-control:#3956fb; --c-m365:#c8479e; --c-threat:#d5342f; --c-mit:#c25a12; --c-cfg:#15925f;
+  --focus:#e85c2e; --on-accent:#ffffff; --hl:#ffe7f4; --bloom-a:rgba(57,86,251,.08); --bloom-b:rgba(200,71,158,.06);
+  --f-sans:"Nunito", ui-sans-serif, system-ui, sans-serif; --f-cond:var(--f-sans);
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace; --r:14px; --r-sm:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0c0e12; --surface:#13161e; --ink:#e2e5f0; --muted:#a8abb5; --line:rgba(170,186,236,.18); --dot:rgba(170,186,236,.07);
+  --c-root:#e2e5f0; --c-control:#8796ff; --c-m365:#f8acff; --c-threat:#f0506a; --c-mit:#fca73e; --c-cfg:#34d399;
+  --focus:#8796ff; --on-accent:#0c0e12; --hl:rgba(248,172,255,.22); --bloom-a:rgba(57,86,251,.16); --bloom-b:rgba(248,172,255,.08); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0c0e12; --surface:#13161e; --ink:#e2e5f0; --muted:#a8abb5; --line:rgba(170,186,236,.18); --dot:rgba(170,186,236,.07);
+  --c-root:#e2e5f0; --c-control:#8796ff; --c-m365:#f8acff; --c-threat:#f0506a; --c-mit:#fca73e; --c-cfg:#34d399;
+  --focus:#8796ff; --on-accent:#0c0e12; --hl:rgba(248,172,255,.22); --bloom-a:rgba(57,86,251,.16); --bloom-b:rgba(248,172,255,.08); color-scheme:dark }
+body{font-family:var(--f-sans); -webkit-font-smoothing:antialiased}
+header{background:linear-gradient(135deg, rgba(255,255,255,.03), var(--bloom-a) 55%, var(--bloom-b)), var(--surface); border-bottom:1px solid var(--line)}
+.brand h1{font-family:var(--f-sans); font-weight:800; font-size:18px; letter-spacing:0; display:flex; align-items:center; gap:8px}
+.brand h1 .ico{width:18px; height:18px; color:var(--focus)}
+.brand .stats{font-size:11px}
+.ready{font-size:11px}
+.search{display:flex; align-items:center}
+.search .ico{position:absolute; left:10px; width:14px; height:14px; color:var(--muted); pointer-events:none}
+.search input{padding:8px 12px 8px 30px; border-radius:var(--r-sm); background:var(--bg); border-color:var(--line); font-family:var(--f-sans)}
+button,.btn{font-family:var(--f-sans); font-weight:600; border-radius:var(--r-sm); background:color-mix(in srgb, var(--ink) 6%, transparent); border-color:var(--line); transition:background .15s, border-color .15s}
+button:hover{background:color-mix(in srgb, var(--ink) 10%, transparent); border-color:color-mix(in srgb, var(--ink) 25%, transparent)}
+button .ico{width:14px; height:14px; flex:none}
+.pacts button,#expandAll{display:inline-flex; align-items:center; gap:6px}
+.askbtn{background:var(--focus); border-color:var(--focus); color:var(--on-accent); font-weight:700; box-shadow:0 0 0 1px color-mix(in srgb, var(--focus) 40%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--focus) 70%, transparent)}
+.askbtn:hover{background:color-mix(in srgb, var(--focus) 88%, white); border-color:var(--focus)}
+.donebtn{border-radius:999px}
+.donebtn[aria-pressed="true"]{color:var(--on-accent)}
+.canvas{background-image:radial-gradient(var(--dot) 1px, transparent 1.2px), radial-gradient(1200px 600px at 0% 0%, var(--bloom-a), transparent 60%), radial-gradient(900px 500px at 100% 100%, var(--bloom-b), transparent 60%); background-size:22px 22px, auto, auto}
+.lanes text{font-family:var(--f-mono); font-size:10px; letter-spacing:.1em}
+.node text{font-family:var(--f-sans); font-weight:600; font-size:12.5px}
+.node.t-control text{font-family:var(--f-sans); font-weight:800; font-size:13.5px}
+.node.t-root text{font-family:var(--f-sans); font-weight:800; font-size:15.5px}
+.node .count{font-family:var(--f-mono); font-weight:500; font-size:10.5px}
+.link{stroke-width:1.6px; stroke-opacity:.55}
+.node .ring{stroke:var(--focus); stroke-width:2.5px}
+aside{background:linear-gradient(160deg, var(--bloom-b), transparent 40%), var(--surface)}
+.phead{background:var(--surface); backdrop-filter:blur(8px)}
+aside h2{font-family:var(--f-sans); font-weight:800; font-size:19px; line-height:1.3}
+.chip{display:inline-flex; align-items:center; gap:6px; border-radius:8px; padding:3px 9px; font-weight:500; font-size:10.5px; letter-spacing:.08em;
+  background:color-mix(in srgb, var(--c) 16%, transparent) !important; color:var(--c) !important; border:1px solid color-mix(in srgb, var(--c) 35%, transparent)}
+.chip .ico{width:13px; height:13px}
+.desc{font-size:14px; line-height:1.6; color:color-mix(in srgb, var(--ink) 88%, transparent)}
+.chain{border-radius:var(--r-sm); border-color:var(--line); background:color-mix(in srgb, var(--ink) 3%, transparent)}
+.chain b{font-family:var(--f-mono)}
+.kids h3,.rb h3,.rb dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.1em}
+.kids li button{border-radius:var(--r-sm); padding:9px 11px; font-weight:600; background:color-mix(in srgb, var(--ink) 4%, transparent); align-items:center}
+.kids li button:hover{background:color-mix(in srgb, var(--focus) 12%, transparent); border-color:color-mix(in srgb, var(--focus) 45%, transparent)}
+.kids .kico{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:8px; flex:none; background:color-mix(in srgb, currentColor 14%, transparent)}
+.kids .kico .ico{width:14px; height:14px}
+.kids li .n{font-family:var(--f-mono); font-size:10.5px}
+.rb .ttl{font-family:var(--f-sans); font-weight:800; font-size:16px}
+.rb .where{border-radius:var(--r-sm); border-color:var(--line); background:color-mix(in srgb, var(--focus) 7%, var(--bg))}
+.rb ol li{font-size:13.5px}
+.rb ol li::before{font-family:var(--f-mono); font-size:11px; font-weight:600}
+.rb a,.kids a{color:var(--focus); text-underline-offset:2px}
+.readybar .bar{background:color-mix(in srgb, var(--ink) 10%, transparent)}
+.hint{border-radius:var(--r-sm); background:color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter:blur(8px); font-size:11px}
+.toast{border-radius:var(--r-sm); background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.35); font-weight:600}
+
+.chain div[data-chain]{cursor:pointer; transition:background .15s}
+.chain div[data-chain]:hover{background:color-mix(in srgb, var(--focus) 10%, transparent)}
+.bands rect{fill:transparent}
+.bands rect:nth-child(odd){fill:color-mix(in srgb, var(--ink) 2.6%, transparent)}
+.node.t-root,.link.root-link{display:none}
+.node text{font-size:calc(12.5px * var(--ls, 1))}
+.node.t-control text{font-size:calc(13.5px * var(--ls, 1))}
+.node .count{font-size:calc(10.5px * var(--ls, 1))}
+.lanes line{stroke:var(--line); stroke-opacity:.55}
+.lanes .lanehead{fill:color-mix(in srgb, var(--bg) 86%, transparent); stroke:none}
+svg{cursor:default}
+svg:active{cursor:grabbing}
+.node .fwtag{font-family:var(--f-mono); font-weight:500; font-size:calc(10px * var(--ls, 1)); fill:color-mix(in srgb, var(--c-threat) 75%, var(--ink)); letter-spacing:.02em}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>M365 Copilot Data Protection Graph</h1>
+      <span class="stats" id="stats"></span>
+      <span class="ready" id="ready"></span>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="tools">
+      <div class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search threats, configs…" aria-label="Search the graph"></div>
+      <div class="seg" role="group" aria-label="Show estate">
+        <button type="button" data-est="all" aria-pressed="true">All estates</button>
+        <button type="button" data-est="m365" aria-pressed="false"><i style="background:var(--c-m365)"></i>M365 Copilot</button>
+      </div>
+      <label class="tog"><input id="one" type="checkbox" checked> One branch at a time</label>
+      <button id="collapse" type="button">Collapse to controls</button>
+      <button id="fit" type="button">Recentre</button>
+      <button id="copy" type="button">Copy graph JSON</button>
+    </div>
+  </header>
+  <main>
+    <div class="canvas">
+      <svg id="g" role="img" aria-label="Collapsible graph of data protection controls"></svg>
+      <div class="hint">Click a node to open it into its column, then ask the advisor or get its remediation code at the bottom right · scroll or drag to move up and down</div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const PLAYBOOK = '';
+// Engineer runbooks: RUNBOOK[control][estate] = { threats:{label:{check}}, mitigations:{label:{doneWhen}}, configs:{label:{where,steps,verify,evidence,watch}} }
+const RUNBOOK = /*RUNBOOK*/{"DP-01": {"m365": {"threats": {"Unlabeled or misclassified data reaches Copilot": {"check": ["Review Microsoft Purview reports for files accessed by Copilot that lack sensitivity labels.", "Check Data Security Posture Management (DSPM) for AI risk assessments for unlabeled data exposure to Copilot.", "Audit Copilot activity logs for interactions with unlabeled or misclassified files."]}, "Label removed or downgraded before access": {"check": ["Review auto-labeling policy logs for label removal or downgrade actions on files accessed by Copilot.", "Audit Purview activity explorer for sensitivity label changes on files recently accessed by Copilot.", "Check Copilot activity logs for access to files where labels were recently removed or downgraded."]}}, "mitigations": {"Implement auto-labeling policies in Microsoft Purview to ensure all files with sensitive information are automatically labeled before Copilot can access them. Monitor and remediate unlabeled data exposure.": {"doneWhen": "All data accessed by Copilot is labeled according to organizational policy, and reports show no unlabeled files accessed by Copilot."}, "Restrict or monitor auto-labeling policies that allow label removal or downgrading, and enforce mandatory labeling to prevent unprotected access by Copilot.": {"doneWhen": "No files accessed by Copilot have had sensitivity labels removed or downgraded without appropriate review and approval."}}, "configs": {"Configure auto-labeling policies for files and emails in Microsoft Purview to ensure all sensitive data is labeled before Copilot access.": {"where": "Microsoft Purview portal › Information protection › Auto-labeling", "steps": ["For more information about the Auto-labeling for files and emails settings when you create or edit a sensitivity label, see Automatically apply a sensitivity label to Microsoft 365 data for Office apps, and Labeling in Microsoft Purview Data Map. [1]"], "verify": "Check the auto-labeling policy status in the Purview portal and review policy simulation results to confirm labeling coverage. [2]", "evidence": "Export policy configuration and simulation reports from Purview.", "watch": "Ensure policies are updated as new sensitive information types are identified.", "preview": false, "sources": [{"title": "Learn about sensitivity labels", "url": "https://learn.microsoft.com/en-us/purview/sensitivity-labels", "date": "2026-04-15"}, {"title": "Review simulation results for auto-labeling policies in Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/auto-label-simulation-results", "date": "2026-10-14"}]}, "Monitor Data Security Posture Management (DSPM) for AI risk assessments to detect and remediate unlabeled data exposure to Copilot.": {"where": "Microsoft Purview portal › Data Security Posture Management › AI risk assessments", "steps": ["Sign in to the Microsoft Purview portal > Solutions > DSPM for AI (classic). [1]", "From Overview, keep the All AI apps view selected. Review the Get started section to learn more about Data Security Posture Management for AI, and the immediate actions you can take. Select each one to display the flyout pane to learn more, take actions, and verify your current status. [1]"], "verify": "Review DSPM risk assessment dashboards for reduction in unlabeled data exposure to Copilot. [1]", "evidence": "Save periodic DSPM risk assessment reports showing status before and after remediation.", "watch": "Monitor for new data sources or files added without labels.", "preview": false, "sources": [{"title": "Learn how Microsoft Purview Data Security Posture Management for AI provides data security and compliance protections for Copilots and other generative AI apps - (classic)", "url": "https://learn.microsoft.com/en-us/purview/dspm-for-ai", "date": "2025-12-15"}]}, "Restrict or monitor auto-labeling policies that allow sensitivity label removal or downgrading, and enforce mandatory labeling for Copilot-accessed data.": {"where": "Microsoft Purview portal › Information protection › Auto-labeling", "steps": ["Sign in to the Microsoft Purview portal. [1]", "Go to Solutions > Information protection > Policies > Auto-labeling policies > + Create auto-labeling policy. [1]", "On What type of auto-labeling policy do you want to create?, choose Automatically apply labels only. [1]", "Select Custom > Custom policy > Next. [1]"], "verify": "Check policy logs and activity explorer for label removal or downgrade events on Copilot-accessed files. [2]", "evidence": "Export auto-labeling policy configuration and activity logs showing enforcement of mandatory labeling.", "watch": "Monitor for new or modified policies that could allow label removal or downgrading before Copilot access.", "preview": true, "sources": [{"title": "Use Microsoft Purview sensitivity label policies for non-Microsoft connected apps (preview)", "url": "https://learn.microsoft.com/en-us/purview/information-protection-non-microsoft-connected-apps", "date": "2026-08-26"}, {"title": "Automatically apply a sensitivity label to Microsoft 365 data", "url": "https://learn.microsoft.com/en-us/purview/apply-sensitivity-label-automatically", "date": "2026-10-14"}]}}}}, "DP-02": {"m365": {"threats": {"Access controls bypassed via Conditional Access gaps": {"check": ["Review Conditional Access policy assignments for Copilot and agent identities in Microsoft Entra admin center.", "Check for unprotected users or applications using Conditional Access Optimization Agent or Copilot Chat.", "Audit agent identity enablement and role assignments in Security Copilot and Entra Agent ID."]}, "Overshared SharePoint or OneDrive permissions": {"check": ["Run SharePoint Advanced Management (SAM) Data Access Governance (DAG) reports to identify overshared sites and files.", "Review Microsoft Purview DSPM data risk assessments for overshared or sensitive sites and risky sharing links.", "Audit site and file permissions using permission state reports."]}, "Excessive group membership or directory misconfiguration": {"check": ["Review group memberships and directory role assignments in Microsoft Entra admin center.", "Run access reviews for privileged and large groups with access to Copilot-connected resources.", "Audit changes to group memberships and directory roles relevant to Copilot data access."]}}, "mitigations": {"Enforce Conditional Access policies for Copilot and agent identities, and restrict agent identity enablement to authorized roles only.": {"doneWhen": "All Copilot and agent identities are governed by Conditional Access policies and only authorized roles can enable agent identities."}, "Restrict access to high-risk or overshared sites using SharePoint Advanced Management restricted access control policies and remediate oversharing identified by DAG and DSPM reports.": {"doneWhen": "All high-risk and overshared sites are governed by restricted access policies and permissions are remediated to ensure Copilot only accesses data users are permitted to see."}, "Enforce regular access reviews and least privilege for groups and directory roles with access to Copilot-connected data.": {"doneWhen": "All groups and directory roles with access to Copilot-connected data are reviewed regularly and limited to only those users who require access."}}, "configs": {"Enforce Conditional Access policies for Copilot and agent identities.": {"where": "Microsoft Entra admin center › Protection › Conditional Access", "steps": ["For policies that target agent identities, see Secure autonomous agents with Conditional Access. [1]", "For policies that target agent user accounts, see Secure agents that act as users with Conditional Access. [1]", "Sign in to the Microsoft Entra admin center as at least a Conditional Access Administrator. [1]", "Select New policy. [1]"], "verify": "Review policy assignments and simulation results in the Conditional Access blade to confirm Copilot and agent identities are covered. [2]", "evidence": "Export Conditional Access policy configuration and simulation reports.", "watch": "Monitor for new Copilot or agent identities not covered by existing policies.", "preview": false, "sources": [{"title": "Target agents in Microsoft Entra Conditional Access policies - Microsoft Entra ID", "url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-target-agent-identities", "date": "2026-07-31"}, {"title": "Secure agent users with Microsoft Entra Conditional Access - Microsoft Entra ID", "url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-agent-user", "date": "2026-07-31"}]}, "Restrict agent identity enablement to authorized roles only.": {"where": "Microsoft Entra admin center › Agent ID › Manage agent identities", "steps": ["Sign in to the Microsoft Entra admin center as at least an Agent ID Administrator. [1]", "Select the agent identity you want to disable then select Disable. [1]", "Sign in to the Microsoft Entra admin center as at least an Agent ID Administrator. [1]", "Select the agent identity blueprint you want to disable then select Disable. [1]", "Sign in to the Microsoft Entra admin center as at least an Agent ID Administrator. [1]"], "verify": "Audit role assignments and agent identity enablement logs in Entra Agent ID. [2]", "evidence": "Export agent identity configuration and audit logs.", "watch": "Monitor for changes in role assignments or unauthorized agent identity enablement.", "preview": false, "sources": [{"title": "Disable agent identities in your tenant - Microsoft Entra Agent ID", "url": "https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities", "date": "2026-04-29"}, {"title": "Manage agent identities in your organization - Microsoft Entra Agent ID", "url": "https://learn.microsoft.com/en-us/entra/agent-id/manage-agent-identities-admin", "date": "2026-05-01"}]}, "Restrict access to high-risk or overshared sites using SharePoint Advanced Management restricted access control policies and remediate oversharing identified by DAG and DSPM reports.": {"where": "SharePoint admin center › Advanced Management › Data access governance and restricted access policies", "steps": ["Review Microsoft Purview Data Security Posture Management (DSPM) data risk assessments to identify overshared sites with sensitive data, risky sharing links, and content that is frequently accessed [1]", "Run the SAM Content Management Assessment to identify sites with oversized audiences, EEEU usage, broken inheritance, inappropriate sharing, and those that are inactive or ownerless [1]"], "verify": "Review DAG report results and restricted access policy assignments to confirm high-risk sites are governed. Validate with Purview DSPM risk assessments that oversharing has been remediated. [1]", "evidence": "Export DAG reports, restricted access policy configurations, and Purview DSPM risk assessment reports.", "watch": "Monitor for new overshared sites or changes in sharing links that could expose additional data to Copilot.", "preview": false, "sources": [{"title": "Configure a secure and governed foundation for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/get-ready-copilot-sharepoint-advanced-management", "date": "2026-10-28"}]}, "Enforce regular access reviews and least privilege for groups and directory roles with access to Copilot-connected data.": {"where": "Microsoft Entra admin center › Identity Governance › Access reviews", "steps": ["Sign in to the Microsoft Entra admin center as a user that is assigned to one of the prerequisite roles. [1]", "For Microsoft Entra roles, select Microsoft Entra roles. For Azure resources, select Azure resources. [1]", "For Microsoft Entra roles, select Microsoft Entra roles again under Manage. For Azure resources, select the subscription you want to manage. [1]", "Under Manage, select Access reviews, and then select New to create a new access review. [1]"], "verify": "Check access review completion reports and audit logs to confirm reviews are performed and excessive access is removed. [2]", "evidence": "Export access review results and audit logs.", "watch": "Monitor for new privileged groups or directory roles with access to Copilot-connected data.", "preview": false, "sources": [{"title": "Create an access review of Azure resource and Microsoft Entra roles in PIM - Microsoft Entra ID Governance", "url": "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-create-roles-and-resource-roles-review", "date": "2026-04-23"}, {"title": "Search the audit log for deleted mailbox items", "url": "https://learn.microsoft.com/en-us/purview/audit-log-search-deleted-mailbox-items", "date": "2026-06-19"}]}}}}, "DP-03": {"m365": {"threats": {"Data at rest unencrypted or weakly encrypted": {"check": ["Review Microsoft 365 service encryption documentation for Copilot data at rest coverage.", "Check if Customer Key or Double Key Encryption is configured for Copilot-accessed data in Microsoft Purview.", "Verify BitLocker and per-file encryption are enabled for SharePoint, OneDrive, and Exchange Online."]}, "Data in transit unencrypted or weak protocols": {"check": ["Review Microsoft 365 Copilot documentation for encryption in transit coverage.", "Check if TLS/SSL is enforced for all Copilot and Microsoft 365 service communications.", "Verify network traffic uses strong encryption protocols."]}}, "mitigations": {"Enforce Microsoft 365 service-side encryption at rest, and configure Customer Key or Double Key Encryption for Copilot-accessed data.": {"doneWhen": "All Copilot-accessed and generated data is encrypted at rest using Microsoft 365 service-side encryption, with Customer Key or Double Key Encryption applied where required."}, "Enforce Microsoft 365 encryption in transit using TLS/SSL for all Copilot-related communications.": {"doneWhen": "All Copilot-accessed and generated data is transmitted using strong encryption protocols (TLS/SSL) between clients, Copilot, and Microsoft 365 services."}}, "configs": {"Enforce Microsoft 365 service-side encryption at rest for Copilot data": {"where": "Microsoft Purview portal › Information protection › Encryption", "steps": ["Microsoft 365 data is always encrypted at rest using BitLocker and Distributed Key Manager (DKM). Service-side encryption is enabled by default for SharePoint, OneDrive, and Exchange Online [1]"], "verify": "Confirm encryption status in Microsoft Purview service encryption documentation. [2]", "evidence": "Export service encryption configuration from Microsoft Purview.", "watch": "Service-side encryption is always on; cannot be disabled.", "preview": false, "sources": [{"title": "Overview of Customer Key - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/customer-key-overview", "date": "2025-02-03"}, {"title": "Manage Customer Key encryption policies - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/customer-key-manage", "date": "2026-06-22"}]}, "Configure Customer Key for Copilot-accessed data": {"where": "Microsoft Purview portal › Information protection › Encryption › Customer Key", "steps": ["Set up Customer Key in Microsoft Purview. Create and assign one or more data encryption policies (DEPs) to cover Copilot-accessed data [1]"], "verify": "Check that Customer Key is enabled and DEPs are assigned to relevant data locations. [2]", "evidence": "Export Customer Key configuration and DEP assignments.", "watch": "Customer Key requires Azure Key Vault and supported licensing.", "preview": false, "sources": [{"title": "Manage Customer Key encryption policies - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/customer-key-manage", "date": "2026-06-22"}, {"title": "Set up Customer Key - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/customer-key-set-up", "date": "2025-09-08"}]}, "Enforce encryption in transit for Copilot data using TLS/SSL": {"where": "Microsoft 365 Copilot service boundary (service-side)", "steps": ["Microsoft 365 uses service-side technologies to encrypt customer content at rest and in transit. All data transmitted between clients, Copilot, and Microsoft 365 services is protected using TLS/SSL encryption protocols [1]"], "verify": "Review Microsoft 365 Copilot documentation to confirm TLS/SSL is enforced for all communications.", "evidence": "Export network security configuration or obtain Microsoft compliance documentation for encryption in transit.", "watch": "Encryption in transit is enforced by Microsoft and cannot be disabled by customers.", "preview": false, "sources": [{"title": "Data, Privacy, and Security for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-privacy", "date": "2026-07-09"}]}}}}, "DP-04": {"m365": {"threats": {"Overshared content accessible to Copilot": {"check": ["Run Data Access Governance (DAG) reports for SharePoint and OneDrive to identify overshared sites and files.", "Review site permissions and Copilot access logs for broad or unnecessary access.", "Initiate site access reviews from DAG reports for high-risk sites."]}, "Legacy or unmanaged sources in scope": {"check": ["Review data source inventories and Copilot access logs for references to legacy, orphaned, or unmanaged sites and files.", "Check lifecycle management policies for gaps in data source governance."]}}, "mitigations": {"Remediate oversharing by restricting access to only those users and groups who require it for Copilot scenarios, using SharePoint Advanced Management and site access restriction policies.": {"doneWhen": "Only the minimum necessary data is accessible to Copilot, as confirmed by DAG reports and site access reviews."}, "Implement data lifecycle management and regularly update data source inventories to ensure only managed, relevant sources are available to Copilot.": {"doneWhen": "Copilot can only access data from actively managed and approved sources, as confirmed by inventories and access logs."}}, "configs": {"Remediate oversharing using Data Access Governance (DAG) reports and site access reviews": {"where": "SharePoint admin center › Advanced Management › Data Access Governance", "steps": ["Create change history reports: Use history reports to track changes made to individual SharePoint sites or settings over the last 180 days. [1]", "Review recent changes to SharePoint site properties: Review and monitor recent changes admins made to a SharePoint site's properties (such as renaming a site, deleting a site, or changing the storage quota) within the last 30 days. [1]"], "verify": "Confirm that DAG reports show no overshared sites accessible to Copilot. [1]", "evidence": "Export DAG report results and site access review logs.", "watch": "DAG reports require SharePoint Advanced Management licenses.", "preview": false, "sources": [{"title": "SharePoint Advanced Management overview - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/advanced-management", "date": "2026-06-29"}]}, "Restrict SharePoint site access using restricted access control policies": {"where": "SharePoint admin center › Advanced Management › Restricted Access Control", "steps": ["Expand Policies and select Access control. [1]", "Select Site-level access restriction. [1]", "Select Allow access restriction and then select Save. [1]"], "verify": "Review site permissions and confirm only required users/groups have access for Copilot. [2]", "evidence": "Export restricted access control policy assignments and site permission logs.", "watch": "Restricted access control policies require SharePoint Advanced Management and may impact user collaboration if misconfigured.", "preview": false, "sources": [{"title": "Restrict SharePoint site access with Microsoft 365 groups and Microsoft Entra security groups - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/restricted-access-control", "date": "2026-07-30"}, {"title": "Configure a secure and governed foundation for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/get-ready-copilot-sharepoint-advanced-management", "date": "2026-10-28"}]}, "Apply Microsoft Purview Data Lifecycle Management retention policies to Copilot data sources": {"where": "Microsoft Purview portal › Data Lifecycle Management", "steps": ["Use retention policies to automatically retain or delete user prompts and responses for AI apps. Apply a single policy to multiple locations, specific locations, or specific users to ensure appropriate retention policies are applied as per industry standard [1]"], "verify": "Review retention policy assignments and confirm that only actively managed and approved sources are included for Copilot access.", "evidence": "Export retention policy configurations and audit logs showing policy application to Copilot data sources.", "watch": "Retention policies must be regularly reviewed to ensure unmanaged or legacy sources are not inadvertently included.", "preview": false, "sources": [{"title": "Protect sensitive data to get ready for AI - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/protect-sensitive-data-to-get-ready-for-ai", "date": "2026-10-23"}]}}}}, "DP-05": {"m365": {"threats": {"Processing outside required geography": {"check": ["Review Microsoft Product Terms and Data Protection Addendum for Copilot's covered workloads and residency commitments.", "Check if Microsoft Advanced Data Residency (ADR) or Multi-Geo Capabilities are enabled for Copilot workloads in the tenant.", "Verify Copilot queries and data processing locations for compliance with organizational or regulatory requirements."]}}, "mitigations": {"Enable and configure Microsoft Advanced Data Residency (ADR) and Multi-Geo Capabilities for Copilot workloads to ensure data processing and storage occur within required geographic boundaries.": {"doneWhen": "Copilot data processing and storage are confirmed to occur only within approved geographic regions as per organizational and regulatory requirements."}}, "configs": {"Enable Microsoft Advanced Data Residency (ADR) for Copilot workloads": {"where": "Microsoft 365 admin center › Settings › Org settings › Organization profile › Data location", "steps": ["Review the Microsoft Product Terms and Data Protection Addendum to confirm Copilot's data residency commitments [1]"], "verify": "Check the Data location blade in the Microsoft 365 admin center to confirm Copilot workloads are covered by ADR. [2]", "evidence": "Export screenshots or reports from the Data location blade showing Copilot workloads' residency status.", "watch": "ADR coverage for Copilot may depend on licensing and regional availability; confirm current support in Microsoft documentation.", "preview": false, "sources": [{"title": "Data, Privacy, and Security for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-privacy", "date": "2026-07-09"}, {"title": "Overview of Customer Key - Microsoft Purview", "url": "https://learn.microsoft.com/en-us/purview/customer-key-overview", "date": "2025-02-03"}]}, "Configure Multi-Geo Capabilities for Copilot workloads": {"where": "Microsoft 365 admin center › Settings › Org settings › Organization profile › Data location", "steps": ["Run the following command and press Y to confirm: [1]", "For Microsoft 365 Multi-Geo: Repeat steps 1 and 2 for each of your remaining geo-locations. [1]"], "verify": "Review Multi-Geo configuration and confirm Copilot data is assigned to the correct geographic locations.", "evidence": "Export Multi-Geo configuration reports and audit logs showing Copilot data location assignments.", "watch": "Multi-Geo support for Copilot workloads may be limited; check the latest Microsoft documentation for feature availability and limitations.", "preview": false, "sources": [{"title": "Enable sensitivity labels for files in SharePoint and OneDrive", "url": "https://learn.microsoft.com/en-us/purview/sensitivity-labels-sharepoint-onedrive-files", "date": "2026-10-14"}]}}}}, "DP-06": {"m365": {"threats": {"Missing or misconfigured retention policies": {"check": ["In the Microsoft Purview portal, review Data Lifecycle Management > Retention labels and Label policies for Copilot Experiences and cloud attachments.", "Check Content search or eDiscovery for Copilot interaction data and referenced files to confirm retention or deletion status."]}, "Legacy data outside retention coverage": {"check": ["In the Microsoft Purview portal, review Data Lifecycle Management > Retention labels and Label policies for gaps in coverage of historical Copilot data and referenced files.", "Use Content search or eDiscovery to identify Copilot-related data not subject to any retention policy."]}}, "mitigations": {"Configure and apply retention labels and auto-apply retention label policies for Copilot Experiences and referenced cloud attachments in Microsoft Purview.": {"doneWhen": "Retention labels and policies are in place for Copilot Experiences and referenced content, and Content search/eDiscovery confirms data is retained or deleted as required."}, "Regularly audit and update retention label policies to include new and legacy Copilot data types and referenced content.": {"doneWhen": "All Copilot interaction data and referenced files, including legacy and orphaned items, are covered by up-to-date retention or deletion policies."}}, "configs": {"Configure and apply retention labels for Copilot Experiences and referenced cloud attachments": {"where": "Microsoft Purview portal › Data lifecycle management > Microsoft Copilot Experiences", "steps": ["In the Microsoft Purview portal, go to Data lifecycle management > Microsoft Copilot Experiences [1]", "Create or edit a retention label for Copilot Experiences [2]", "Publish the retention label via a label policy to users or groups as required [3]"], "verify": "Use Content search or eDiscovery to confirm Copilot interaction data and referenced files are retained or deleted as required. [2]", "evidence": "Export Content search or eDiscovery results showing retention or deletion of Copilot data.", "watch": "Retention labels may not cover all referenced content types; review exceptions in documentation.", "preview": false, "sources": [{"title": "Use Microsoft Purview to manage data security & compliance for Microsoft Copilot Studio", "url": "https://learn.microsoft.com/en-us/purview/ai-copilot-studio", "date": "2026-05-01"}, {"title": "Use Microsoft Purview to manage data security & compliance for Microsoft 365 Copilot & Microsoft 365 Copilot Chat", "url": "https://learn.microsoft.com/en-us/purview/ai-m365-copilot", "date": "2026-05-01"}, {"title": "Learn about sensitivity labels", "url": "https://learn.microsoft.com/en-us/purview/sensitivity-labels", "date": "2026-04-15"}]}, "Audit and update retention label policies to include legacy and orphaned Copilot data and referenced files": {"where": "Microsoft Purview portal › Data lifecycle management > Microsoft Copilot Experiences", "steps": ["In the Microsoft Purview portal, go to Data lifecycle management > Microsoft Copilot Experiences [1]", "Review existing retention labels and label policies for Copilot Experiences and referenced content [2]", "Update or create new retention labels and policies to include legacy and orphaned Copilot data types and referenced files [2]"], "verify": "Use Content search or eDiscovery to confirm all Copilot-related data is covered by retention or deletion policies. [3]", "evidence": "Audit logs and policy configuration records showing updates to retention labels and policies.", "watch": "Legacy data types may require manual identification; review coverage after each update.", "preview": false, "sources": [{"title": "Use Microsoft Purview to manage data security & compliance for Microsoft Copilot Studio", "url": "https://learn.microsoft.com/en-us/purview/ai-copilot-studio", "date": "2026-05-01"}, {"title": "Use Microsoft Purview to manage data security & compliance for Microsoft 365 Copilot & Microsoft 365 Copilot Chat", "url": "https://learn.microsoft.com/en-us/purview/ai-m365-copilot", "date": "2026-05-01"}, {"title": "Configure a secure and governed foundation for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/configure-secure-governed-data-foundation-microsoft-365-copilot", "date": "2026-10-28"}]}}}}, "DP-07": {"m365": {"threats": {"Unauthorized modification of Copilot data": {"check": ["Review audit logs for unexpected changes to Copilot-accessed or generated data.", "Review access permissions and RBAC assignments for Copilot-related resources."]}, "Tampering via plugins or connectors": {"check": ["Review plugin and connector configurations for unauthorized changes.", "Check audit logs for plugin/connector activity related to Copilot data access or modification."]}}, "mitigations": {"Enforce strict role-based access control (RBAC) and logical isolation of tenant data for Copilot.": {"doneWhen": "Only authorized users can modify Copilot-accessed or generated data, and audit logs show no unauthorized changes."}, "Restrict plugin and connector permissions, and regularly audit their configurations and activity logs.": {"doneWhen": "Only approved plugins/connectors are enabled, their permissions are least-privilege, and audit logs show no unauthorized activity."}}, "configs": {"Monitor audit logs for unauthorized changes to Copilot-accessed or generated data": {"where": "Microsoft Purview portal › Audit", "steps": ["Access the Audit section in Microsoft Purview [1]", "These distinctions help you interpret unexpected matches and decide whether to change a policy, update classification, or investigate a labeling failure. [2]"], "verify": "Confirm that audit logs capture all relevant Copilot data access and modification events. [3]", "evidence": "Retain audit log exports showing review of Copilot data integrity events.", "watch": "Audit log retention must meet compliance requirements; ensure logs are not overwritten or deleted prematurely.", "preview": false, "sources": [{"title": "Microsoft Copilot data protection architecture", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/architecture-data-protection-auditing", "date": "2026-04-07"}, {"title": "Microsoft Purview Auto-Labeling Concepts", "url": "https://learn.microsoft.com/en-us/purview/auto-label-classification-simulation", "date": "2026-10-14"}, {"title": "Considerations for Microsoft Purview to manage Microsoft 365 Copilot and Channel Agent in Teams for security and compliance", "url": "https://learn.microsoft.com/en-us/purview/ai-m365-copilot-considerations", "date": "2026-06-30"}]}, "Restrict plugin and connector permissions for Copilot and regularly audit their configurations and activity logs": {"where": "Microsoft 365 admin center › Settings > Integrated apps > Copilot plugins", "steps": ["Review enabled plugins and connectors for Copilot in the Microsoft 365 admin center [1]", "This supports least-privilege access, simplifies ownership across regions or departments, and ensures alignment with existing governance in Microsoft Purview. [2]"], "verify": "Confirm only approved plugins/connectors are enabled and permissions are least-privilege. [2]", "evidence": "Export plugin/connector configuration and activity reports from the admin center.", "watch": "Monitor for new plugins/connectors being enabled without proper review or approval.", "preview": false, "sources": [{"title": "Data, Privacy, and Security for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-privacy", "date": "2026-07-09"}, {"title": "On-demand classification", "url": "https://learn.microsoft.com/en-us/purview/on-demand-classification", "date": "2026-10-14"}]}}}}, "DP-08": {"m365": {"threats": {"Copilot activity not logged": {"check": ["Review Microsoft Purview audit log settings for Copilot-related activities.", "Attempt Copilot data access and verify corresponding audit log entries are generated.", "Check audit log retention and coverage for Copilot events."]}, "Audit logs tampered or deleted": {"check": ["Review audit log integrity and access controls in Microsoft Purview.", "Check for audit log deletion or modification events related to Copilot activities.", "Attempt to access or modify audit logs without appropriate permissions and verify access is denied."]}, "Excessive access to audit logs": {"check": ["Review audit log access permissions in Microsoft Purview.", "Check audit logs for unusual or unauthorized access to Copilot audit records.", "Attempt to access Copilot audit logs with a non-privileged account and verify access is denied."]}}, "mitigations": {"Enable and configure comprehensive audit logging for all Copilot data access and actions in Microsoft Purview.": {"doneWhen": "All Copilot data access and actions are reliably logged and retained according to policy, with no gaps or missing events."}, "Enforce strict access controls and retention policies for Copilot audit logs, and monitor for unauthorized changes or deletions.": {"doneWhen": "Audit logs for Copilot are protected from unauthorized modification or deletion, and all access or changes are logged and reviewed."}, "Restrict access to Copilot audit logs to authorized personnel only and monitor for unauthorized access attempts.": {"doneWhen": "Only authorized users can access Copilot audit logs, and all access attempts are logged and reviewed for anomalies."}}, "configs": {"Enable and configure comprehensive audit logging for all Copilot data access and actions in Microsoft Purview": {"where": "Microsoft Purview portal › Audit", "steps": ["This article provides an overview of audit logs generated for user interactions and admin activities related to Microsoft Copilot and AI applications. [1]", "Verify audit log retention settings meet organizational policy [2]"], "verify": "Attempt Copilot data access and confirm corresponding audit log entries are generated and retained. [3]", "evidence": "Export audit log entries for Copilot activities and retain configuration screenshots showing audit logging is enabled.", "watch": "Monitor for changes in audit log schema or Copilot event coverage; ensure new Copilot features are included in audit logging.", "preview": false, "sources": [{"title": "Audit logs for Copilot and AI applications", "url": "https://learn.microsoft.com/en-us/purview/audit-copilot", "date": "2026-08-26"}, {"title": "Get started with auditing solutions", "url": "https://learn.microsoft.com/en-us/purview/audit-get-started", "date": "2026-02-18"}, {"title": "Manage audit log retention policies", "url": "https://learn.microsoft.com/en-us/purview/audit-log-retention-policies", "date": "2026-06-19"}]}, "Enforce strict access controls and retention policies for Copilot audit logs, and monitor for unauthorized changes or deletions": {"where": "Microsoft Purview portal › Audit", "steps": ["Sign in to the Microsoft Purview portal with a user account assigned the Organization Configuration role on the Roles & scopes page in the Microsoft Purview portal. [1]", "Select the Audit solution card. If the Audit solution card isn't displayed, select View all solutions and then select Audit from the Core section. [1]", "Select Create audit retention policy, and then complete the following fields on the flyout page: [1]"], "verify": "Attempt to modify or delete Copilot audit logs without appropriate permissions and confirm access is denied and the attempt is logged. [2]", "evidence": "Export audit log access control and retention configuration reports; retain logs of modification/deletion attempts.", "watch": "Ensure audit log retention settings are not reduced and access controls are not weakened over time.", "preview": false, "sources": [{"title": "Manage audit log retention policies", "url": "https://learn.microsoft.com/en-us/purview/audit-log-retention-policies", "date": "2026-06-19"}, {"title": "Search the audit log for deleted mailbox items", "url": "https://learn.microsoft.com/en-us/purview/audit-log-search-deleted-mailbox-items", "date": "2026-06-19"}]}, "Restrict access to Copilot audit logs to authorized personnel only and monitor for unauthorized access attempts": {"where": "Microsoft Purview portal › Audit", "steps": ["In the Microsoft Purview portal, go to Settings > Roles and scopes > Role groups. [1]", "In the Exchange admin center, use the Audit Logs role to enable or disable auditing and access audit cmdlets. Use the View-Only Audit Logs role to grant read-only access to audit logs. [1]"], "verify": "Attempt to access Copilot audit logs with a non-privileged account and confirm access is denied and the attempt is logged. [2]", "evidence": "Export audit log access permission configuration and logs of access attempts.", "watch": "Regularly review access permissions and monitor for privilege escalation or unauthorized access to audit logs.", "preview": false, "sources": [{"title": "Search the audit log for mailbox activities in specific mailboxes", "url": "https://learn.microsoft.com/en-us/purview/audit-log-search-for-mailbox-activities", "date": "2026-03-23"}, {"title": "Search the audit log", "url": "https://learn.microsoft.com/en-us/purview/audit-search", "date": "2026-06-19"}]}}}}, "DP-09": {"m365": {"threats": {"No DLP enforcement on Copilot": {"check": ["Review DLP policy coverage for Microsoft 365 Copilot location in Microsoft Purview.", "Check audit logs for Copilot interactions involving sensitive information types (SITs)."]}, "Exposure via external email or web grounding": {"check": ["Review DLP policy settings for controls on external email and web search in Copilot interactions.", "Check audit logs for Copilot responses that reference external sources when sensitive information types are present."]}, "Incomplete or outdated SIT coverage": {"check": ["Review the list of SITs included in DLP policies for Microsoft 365 Copilot location.", "Check for recent updates to organizational data classification requirements and compare with current DLP policy SIT coverage."]}}, "mitigations": {"Apply and enforce Microsoft Purview DLP policies for the Microsoft 365 Copilot location to detect and block sensitive data in prompts and responses.": {"doneWhen": "DLP policies are active for Copilot, blocking or alerting on sensitive data exposure in prompts and responses, and audit logs confirm enforcement."}, "Configure DLP policies to restrict Copilot from using external emails and web search as grounding data when prompts contain sensitive information types (SITs).": {"doneWhen": "DLP policies prevent Copilot from referencing external emails and web search in responses when sensitive data is detected, and audit logs confirm enforcement."}, "Regularly update DLP policies to include all relevant and newly identified SITs based on evolving organizational and regulatory requirements.": {"doneWhen": "DLP policies for Copilot are reviewed and updated to cover all relevant SITs, and audit logs show detection of new or updated sensitive data types."}}, "configs": {"Configure and enforce DLP policies for Microsoft 365 Copilot location": {"where": "Microsoft Purview portal › Data loss prevention > Policies", "steps": ["Sign in to the Microsoft Purview portal. [1]", "Go to Data Loss Prevention > Policies and select + Create policy. [1]", "Select the Custom template, then Custom policy. [1]", "On the Locations page, set the Microsoft 365 Copilot and Copilot Chat location to on. [1]", "Add a rule with the Content contains > Sensitive information types condition and choose the SITs you want to detect. [1]", "In the same rule, set the action to Prevent Copilot from processing content > Performing Web Searches. [1]", "Save and turn on the policy. [1]"], "verify": "Test Copilot with prompts containing sensitive data and confirm DLP policy blocks or alerts as configured.", "evidence": "Export DLP policy configuration and review audit logs for Copilot DLP enforcement events.", "watch": "Ensure DLP policy covers all relevant SITs and is kept up to date with organizational requirements.", "preview": false, "sources": [{"title": "Microsoft Purview DLP for Microsoft 365 Copilot and Cowork", "url": "https://learn.microsoft.com/en-us/purview/dlp-microsoft365-copilot-location-learn-about", "date": "2026-10-16"}]}, "Restrict Copilot from referencing external emails and web search as grounding data when prompts contain sensitive information types (SITs)": {"where": "Microsoft Purview portal › Data loss prevention > Policies", "steps": ["Sign in to the Microsoft Purview portal. [1]", "Go to Data Loss Prevention > Policies and select + Create policy. [1]", "Select the Custom template, then Custom policy. [1]", "On the Locations page, set the Microsoft 365 Copilot and Copilot Chat location to on. [1]", "Add a rule with the Content contains > Sensitive information types condition and choose the SITs you want to detect. [1]", "In the same rule, set the action to Prevent Copilot from processing content > Performing Web Searches. [1]", "Save and turn on the policy. [1]"], "verify": "Test Copilot with prompts containing sensitive data and confirm it does not reference external emails or web search in responses. [1]", "evidence": "Export DLP policy configuration and review audit logs for Copilot DLP enforcement events related to external source references.", "watch": "Monitor for changes in Copilot's integration with external sources and update DLP policies accordingly.", "preview": false, "sources": [{"title": "Microsoft Purview DLP for Microsoft 365 Copilot and Cowork", "url": "https://learn.microsoft.com/en-us/purview/dlp-microsoft365-copilot-location-learn-about", "date": "2026-10-16"}]}, "Update DLP policies for Microsoft 365 Copilot to include all relevant and new sensitive information types (SITs)": {"where": "Microsoft Purview portal › Data loss prevention > Policies", "steps": ["Sign in to the Microsoft Purview portal. [1]", "Go to Data Loss Prevention > Policies and select + Create policy. [1]", "Select the Custom template, then Custom policy. [1]", "On the Locations page, set the Microsoft 365 Copilot and Copilot Chat location to on. [1]", "Add a rule with the Content contains > Sensitive information types condition and choose the SITs you want to detect. [1]", "In the same rule, set the action to Prevent Copilot from processing content > Performing Web Searches. [1]", "Save and turn on the policy. [1]"], "verify": "Compare current DLP policy SIT coverage with latest organizational data classification requirements and test detection of new SITs in Copilot prompts.", "evidence": "Export updated DLP policy configuration and keep records of SIT review and update cycles.", "watch": "Monitor for changes in regulatory requirements and organizational data types, and update DLP policies accordingly.", "preview": false, "sources": [{"title": "Microsoft Purview DLP for Microsoft 365 Copilot and Cowork", "url": "https://learn.microsoft.com/en-us/purview/dlp-microsoft365-copilot-location-learn-about", "date": "2026-10-16"}]}}}}, "DP-10": {"m365": {"threats": {"Restricted Content Discovery not enabled": {"check": ["Review which SharePoint sites have Restricted Content Discovery enabled in the SharePoint admin center.", "Check if Copilot entry points are visible on sensitive SharePoint sites for users outside the intended group."]}, "Broad or unreviewed site permissions": {"check": ["Run Data Access Governance (DAG) reports in SharePoint Advanced Management to identify sites with broad permissions.", "Review site permissions for sensitive sites and compare against intended access groups."]}, "Overshared or unmonitored sharing links": {"check": ["Run Data Access Governance (DAG) sharing links activity reports to identify sites with high sharing link creation.", "Review sharing link settings and activity for sensitive sites."]}}, "mitigations": {"Enable Restricted Content Discovery on sensitive SharePoint sites to prevent Copilot from surfacing their content beyond intended recipients.": {"doneWhen": "Restricted Content Discovery is enabled on all sensitive SharePoint sites, and Copilot entry points are hidden from users outside the intended group."}, "Restrict SharePoint site access using Microsoft 365 groups or Microsoft Entra security groups, and regularly review permissions using DAG reports.": {"doneWhen": "All sensitive SharePoint sites have access restricted to intended groups, and permissions are reviewed regularly to prevent oversharing."}, "Monitor and restrict sharing link creation and usage on sensitive SharePoint sites using DAG sharing links activity reports.": {"doneWhen": "Sharing link creation is monitored, and excessive or risky sharing is identified and addressed for sensitive sites."}}, "configs": {"Enable Restricted Content Discovery on sensitive SharePoint sites": {"where": "SharePoint admin center › Sites › Active sites › Settings tab › Restricted Content Discovery", "steps": ["In the SharePoint admin center, expand Sites and select Active sites. [1]", "Select the site you want to configure. [1]", "Open the Settings tab, and then turn Restrict content from Microsoft Copilot on. [1]", "Select Save. [1]"], "verify": "Check that the Restricted tag is visible on the site and Copilot entry points are hidden for users outside the intended group. [1]", "evidence": "Export a list of sites with Restricted Content Discovery enabled from the SharePoint admin center.", "watch": "Ensure all sensitive sites are included and review regularly as new sites are created.", "preview": false, "sources": [{"title": "Restrict discovery of SharePoint sites and content - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery", "date": "2026-10-11"}]}, "Restrict SharePoint site access using Microsoft 365 groups or Microsoft Entra security groups, and regularly review permissions using DAG reports.": {"where": "SharePoint admin center › Sites › Active sites › Permissions and Access Control; SharePoint Advanced Management › Data Access Governance reports", "steps": ["In SharePoint admin center, expand Sites and select Active sites. [1]", "Select the site you want to manage. The site details panel appears. [1]", "In the Settings tab, select Edit in the Restricted site access section. [1]", "Select the Restrict SharePoint site access to only users in specified groups check box. [1]", "Add or remove your security groups or Microsoft 365 groups and select Save. [1]"], "verify": "Confirm that only intended groups have access to sensitive sites and review DAG report outputs for compliance. [2]", "evidence": "Export permission settings and DAG report results from the SharePoint admin center.", "watch": "Ensure permission reviews are scheduled and new sites are included in the review process.", "preview": false, "sources": [{"title": "Restrict SharePoint site access with Microsoft 365 groups and Microsoft Entra security groups - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/restricted-access-control", "date": "2026-07-30"}, {"title": "Initiate site access reviews for Data access governance reports - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/site-access-review", "date": "2026-07-09"}]}, "Monitor and restrict sharing link creation and usage on sensitive SharePoint sites using DAG sharing links activity reports.": {"where": "SharePoint Advanced Management › Data Access Governance sharing links activity reports", "steps": ["Sign in to the SharePoint admin center with the SharePoint administrator credentials for your organization. [1]", "In the left pane, expand Reports and then select Data access governance. [1]"], "verify": "Confirm that sharing link creation is monitored and excessive or risky sharing is identified and addressed for sensitive sites. [2]", "evidence": "Export DAG sharing links activity report results from SharePoint Advanced Management.", "watch": "Ensure ongoing monitoring and review of sharing link activity, especially as new sites are created or sharing policies change.", "preview": false, "sources": [{"title": "Data access governance reports for SharePoint sites - SharePoint in Microsoft 365", "url": "https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports", "date": "2026-07-09"}, {"title": "Configure a secure and governed foundation for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/get-ready-copilot-sharepoint-advanced-management", "date": "2026-10-28"}]}}}}, "DP-11": {"m365": {"threats": {"IRM not enforced on Copilot output": {"check": ["Review Microsoft Purview documentation for IRM enforcement scope in Copilot.", "Test Copilot responses with IRM-protected files to determine if copy/print/forward restrictions are applied."]}, "Unsupported or misconfigured labels by file type": {"check": ["Review label configuration and supported file types for IRM in Microsoft Purview.", "Test Copilot access to files with and without supported IRM labels."]}}, "mitigations": {"Apply sensitivity labels with usage rights that restrict actions, and use DLP policies to block copying or sharing of sensitive content in Copilot responses.": {"doneWhen": "IRM or equivalent restrictions are enforced on Copilot-accessed content, preventing unauthorized copy, print, or forward actions."}, "Ensure all sensitive content types are covered by correctly configured sensitivity labels with IRM restrictions, and verify Copilot support for these labels and file types.": {"doneWhen": "All sensitive file types accessed by Copilot are protected by IRM-enforced sensitivity labels, and unsupported types are excluded from Copilot access."}}, "configs": {"Configure DLP policies to block copying or sharing of sensitive content in Copilot responses": {"where": "Microsoft Purview portal › Data loss prevention › Policies", "steps": ["Enable SAM Restricted Content Discovery (RCD) to exclude sensitive sites from Copilot discovery. [1]", "Configure Microsoft Purview Data Loss Prevention (DLP) for Copilot to exclude sensitive content from Copilot grounding. [1]"], "verify": "Test Copilot responses with protected content to confirm DLP policy enforcement. [2]", "evidence": "Export DLP policy configuration and document test results showing blocked actions.", "watch": "DLP policy coverage may vary by Copilot app and content type; review policy effectiveness regularly.", "preview": false, "sources": [{"title": "Configure a secure and governed foundation for Microsoft Copilot", "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/configure-secure-governed-data-foundation-microsoft-365-copilot", "date": "2026-10-28"}, {"title": "Use Microsoft Purview to manage data security & compliance for Microsoft 365 Copilot & Microsoft 365 Copilot Chat", "url": "https://learn.microsoft.com/en-us/purview/ai-m365-copilot", "date": "2026-05-01"}]}, "Audit and update sensitivity label policies to ensure all supported file types in Copilot are covered by IRM restrictions": {"where": "Microsoft Purview portal › Information protection › Labels", "steps": ["For Office files: Office file types supported [1]", "For Microsoft Loop: Sensitivity labels to protect Loop components and pages [1]", "For Power BI: Supported export paths [1]", "For Microsoft Fabric: Information protection in Microsoft Fabric [1]", "For Data Map: Data sources that connect to Data Map [1]"], "verify": "Test Copilot access to various file types to confirm IRM restrictions are enforced or access is blocked.", "evidence": "Document label policy configuration and test results for each file type.", "watch": "Microsoft 365 Copilot support for IRM may change; review documentation and test coverage regularly.", "preview": false, "sources": [{"title": "Learn about sensitivity labels", "url": "https://learn.microsoft.com/en-us/purview/sensitivity-labels", "date": "2026-04-15"}]}}}}, "DP-12": {"m365": {"threats": {"Private data exposed in interactions": {"check": ["Review Communication Compliance policy matches for Copilot and Copilot Chat interactions flagged for sensitive data exposure.", "Check Communication Compliance investigation reports for incidents involving Copilot data handling."]}, "Inappropriate or harmful outputs": {"check": ["Review Communication Compliance policy matches for Copilot and Copilot Chat interactions flagged for inappropriate or harmful content.", "Check Communication Compliance investigation reports for incidents involving inappropriate Copilot outputs."]}, "Gaps in Communication Compliance coverage": {"check": ["Review Communication Compliance policy scope and coverage for Copilot and Copilot Chat interactions.", "Check policy configuration to ensure all relevant Copilot channels and user groups are included."]}}, "mitigations": {"Configure Communication Compliance policies to detect and remediate inappropriate or risky Copilot interactions involving sensitive or private data.": {"doneWhen": "Communication Compliance policies are in place, actively monitoring Copilot interactions, and incidents of sensitive data exposure are detected and remediated."}, "Configure Communication Compliance policies to detect and remediate inappropriate or harmful Copilot interactions and outputs.": {"doneWhen": "Communication Compliance policies are in place, actively monitoring Copilot interactions, and incidents of inappropriate or harmful outputs are detected and remediated."}, "Regularly audit and update Communication Compliance policies to ensure comprehensive monitoring of Copilot interactions and outputs.": {"doneWhen": "Communication Compliance policies are configured to cover all Copilot channels and user groups, and regular audits confirm monitoring is active and comprehensive."}}, "configs": {"Configure Communication Compliance policy for Copilot to detect sensitive data exposure": {"where": "Microsoft Purview portal › Communication compliance › Policies", "steps": ["Choose the policy template for Microsoft 365 Copilot or Copilot Chat [1]", "Set up remediation actions for detected incidents [2]", "Assign reviewers and configure notification settings [3]", "the policy, then on the Review and finish page, select Save. [3]"], "verify": "Review policy matches and investigation reports for Copilot interactions flagged for sensitive data exposure. [4]", "evidence": "Export policy match reports and investigation logs from Communication Compliance.", "watch": "Ensure policy conditions are updated to reflect new sensitive data types and evolving privacy requirements.", "preview": false, "sources": [{"title": "Manage Communication Compliance policies", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-policies", "date": "2026-06-22"}, {"title": "Learn about Communication Compliance", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance", "date": "2025-02-27"}, {"title": "Configure a Communication Compliance policy to detect generative AI interactions", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-copilot", "date": "2026-06-22"}, {"title": "Use Communication Compliance reports and audits", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-reports-audits", "date": "2026-06-22"}]}, "Configure Communication Compliance policy for Copilot to detect inappropriate or harmful outputs": {"where": "Microsoft Purview portal › Communication compliance › Policies", "steps": ["Choose the policy template for Microsoft 365 Copilot or Copilot Chat [1]", "Set up remediation actions for detected incidents [2]", "Assign reviewers and configure notification settings [3]", "the policy, then on the Review and finish page, select Save. [3]"], "verify": "Review policy matches and investigation reports for Copilot interactions flagged for inappropriate or harmful content. [4]", "evidence": "Export policy match reports and investigation logs from Communication Compliance.", "watch": "Ensure policy conditions are updated to reflect new categories of inappropriate or harmful content.", "preview": false, "sources": [{"title": "Manage Communication Compliance policies", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-policies", "date": "2026-06-22"}, {"title": "Learn about Communication Compliance", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance", "date": "2025-02-27"}, {"title": "Configure a Communication Compliance policy to detect generative AI interactions", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-copilot", "date": "2026-06-22"}, {"title": "Key compliance and security considerations for US banking and capital markets", "url": "https://learn.microsoft.com/en-us/microsoft-365/solutions/financial-services-secure-collaboration", "date": "2023-11-13"}]}, "Audit and update Communication Compliance policies to ensure comprehensive Copilot monitoring": {"where": "Microsoft Purview portal › Communication compliance › Policies", "steps": ["Review existing policies for Copilot and Copilot Chat [1]", "Update policy scope to include all relevant Copilot channels and user groups as needed [1]"], "verify": "Confirm all Copilot channels and user groups are included in policy scope and review audit logs for policy changes. [2]", "evidence": "Maintain audit logs and policy change records from Communication Compliance.", "watch": "Monitor for new Copilot features or channels that may require policy updates.", "preview": false, "sources": [{"title": "Manage Communication Compliance policies", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-policies", "date": "2026-06-22"}, {"title": "Use Communication Compliance reports and audits", "url": "https://learn.microsoft.com/en-us/purview/communication-compliance-reports-audits", "date": "2026-06-22"}]}}}}}/*END*/;
+const EST = { m365:'Microsoft 365 Copilot' };
+const T = (n, ...c) => ({ n, c });   // threat → mitigations
+const M = (n, ...c) => ({ n, c });   // mitigation → configurations
+
+const CONTROLS = [
+{
+"id": "DP-01",
+"name": "Data Classification and Sensitivity Labels",
+"obj": "Ensure all data accessed by Copilot is classified and labeled for sensitivity to control downstream protection and access",
+"frameworks": [
+{
+"id": "LLM05:2025",
+"title": "Improper Output Handling",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "AML.M0019",
+"title": "Control Access to AI Models and Data in Production",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0019"
+},
+{
+"id": "AML.M0005",
+"title": "Control Access to AI Models and Data at Rest",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0005"
+}
+],
+"m365": [
+{
+"n": "Unlabeled or misclassified data reaches Copilot",
+"c": [
+{
+"n": "Implement auto-labeling policies in Microsoft Purview to ensure all files with sensitive information are automatically labeled before Copilot can access them. Monitor and remediate unlabeled data exposure.",
+"c": [
+"Configure auto-labeling policies for files and emails in Microsoft Purview to ensure all sensitive data is labeled before Copilot access.",
+"Monitor Data Security Posture Management (DSPM) for AI risk assessments to detect and remediate unlabeled data exposure to Copilot."
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "Files without sensitivity labels, or with the wrong label, are used by Copilot without the protection or access controls their contents warrant."
+},
+{
+"n": "Label removed or downgraded before access",
+"c": [
+{
+"n": "Restrict or monitor auto-labeling policies that allow label removal or downgrading, and enforce mandatory labeling to prevent unprotected access by Copilot.",
+"c": [
+"Restrict or monitor auto-labeling policies that allow sensitivity label removal or downgrading, and enforce mandatory labeling for Copilot-accessed data."
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1222",
+"title": "File and Directory Permissions Modification",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1222"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "A sensitivity label is stripped or lowered, intentionally or by accident, so Copilot reaches the content without its required protections."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-02",
+"name": "Access Control Enforcement",
+"obj": "Enforce user and group-based access controls so Copilot only accesses data users are permitted to see",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "ASI03",
+"title": "Identity and Privilege Abuse",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "AML.M0005",
+"title": "Control Access to AI Models and Data at Rest",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0005"
+},
+{
+"id": "AML.M0019",
+"title": "Control Access to AI Models and Data in Production",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0019"
+},
+{
+"id": "M1035",
+"title": "Limit Access to Resource Over Network",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1035"
+}
+],
+"m365": [
+{
+"n": "Access controls bypassed via Conditional Access gaps",
+"c": [
+{
+"n": "Enforce Conditional Access policies for Copilot and agent identities, and restrict agent identity enablement to authorized roles only.",
+"c": [
+"Enforce Conditional Access policies for Copilot and agent identities.",
+"Restrict agent identity enablement to authorized roles only."
+]
+}
+],
+"fw": [
+{
+"id": "ASI03",
+"title": "Identity and Privilege Abuse",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "LLM06:2025",
+"title": "Excessive Agency",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "Misconfigured Entra Conditional Access or agent identities let Copilot skip the user and group access controls that should bound it."
+},
+{
+"n": "Overshared SharePoint or OneDrive permissions",
+"c": [
+{
+"n": "Restrict access to high-risk or overshared sites using SharePoint Advanced Management restricted access control policies and remediate oversharing identified by DAG and DSPM reports.",
+"c": [
+"Restrict access to high-risk or overshared sites using SharePoint Advanced Management restricted access control policies and remediate oversharing identified by DAG and DSPM reports."
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "Overshared or misconfigured SharePoint and OneDrive permissions let Copilot surface sensitive or excessive content to users."
+},
+{
+"n": "Excessive group membership or directory misconfiguration",
+"c": [
+{
+"n": "Enforce regular access reviews and least privilege for groups and directory roles with access to Copilot-connected data.",
+"c": [
+"Enforce regular access reviews and least privilege for groups and directory roles with access to Copilot-connected data."
+]
+}
+],
+"fw": [
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+}
+],
+"m": "Bloated Entra group memberships or directory misconfiguration grant users, and therefore Copilot, access to data they should not see."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-03",
+"name": "Encryption of Data at Rest and in Transit",
+"obj": "Protect Copilot-accessed and generated data with encryption during storage and transmission",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "ASI07",
+"title": "Insecure Inter-Agent Communication",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "A04:2025",
+"title": "Cryptographic Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/"
+},
+{
+"id": "AML.TA0000",
+"title": "AI Model Access",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/tactics/AML.TA0000"
+},
+{
+"id": "T1600",
+"title": "Weaken Encryption",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1600"
+},
+{
+"id": "M1041",
+"title": "Encrypt Sensitive Information",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1041"
+}
+],
+"m365": [
+{
+"n": "Data at rest unencrypted or weakly encrypted",
+"c": [
+{
+"n": "Enforce Microsoft 365 service-side encryption at rest, and configure Customer Key or Double Key Encryption for Copilot-accessed data.",
+"c": [
+"Enforce Microsoft 365 service-side encryption at rest for Copilot data",
+"Configure Customer Key for Copilot-accessed data"
+]
+}
+],
+"fw": [
+{
+"id": "A04:2025",
+"title": "Cryptographic Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/"
+},
+{
+"id": "T1530",
+"title": "Data from Cloud Storage",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1530"
+}
+],
+"m": "Copilot-accessed data at rest lacks strong service-side encryption, so compromised storage yields readable sensitive content."
+},
+{
+"n": "Data in transit unencrypted or weak protocols",
+"c": [
+{
+"n": "Enforce Microsoft 365 encryption in transit using TLS/SSL for all Copilot-related communications.",
+"c": [
+"Enforce encryption in transit for Copilot data using TLS/SSL"
+]
+}
+],
+"fw": [
+{
+"id": "A04:2025",
+"title": "Cryptographic Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/"
+},
+{
+"id": "T1557",
+"title": "Adversary-in-the-Middle",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1557"
+},
+{
+"id": "T1040",
+"title": "Network Sniffing",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1040"
+}
+],
+"m": "Weak or absent TLS/SSL on traffic between Copilot, Microsoft 365 services, and users exposes data to interception in transit."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-04",
+"name": "Data Minimisation for Copilot Interactions",
+"obj": "Limit Copilot's access to only the data necessary for its function, reducing exposure of unnecessary information",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "MAP 2.2",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/map/"
+},
+{
+"id": "M1035",
+"title": "Limit Access to Resource Over Network",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1035"
+}
+],
+"m365": [
+{
+"n": "Overshared content accessible to Copilot",
+"c": [
+{
+"n": "Remediate oversharing by restricting access to only those users and groups who require it for Copilot scenarios, using SharePoint Advanced Management and site access restriction policies.",
+"c": [
+"Remediate oversharing using Data Access Governance (DAG) reports and site access reviews",
+"Restrict SharePoint site access using restricted access control policies"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "Overshared SharePoint and OneDrive content falls within Copilot's reach, exposing more data than any scenario needs."
+},
+{
+"n": "Legacy or unmanaged sources in scope",
+"c": [
+{
+"n": "Implement data lifecycle management and regularly update data source inventories to ensure only managed, relevant sources are available to Copilot.",
+"c": [
+"Apply Microsoft Purview Data Lifecycle Management retention policies to Copilot data sources"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213",
+"title": "Data from Information Repositories",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "Copilot draws on legacy, orphaned, or unmanaged sites and files never intended for it, widening unnecessary data exposure."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-05",
+"name": "Data Residency and Sovereignty Controls",
+"obj": "Ensure Copilot data processing and storage comply with organizational and regulatory residency requirements",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "LLM07:2025",
+"title": "System Prompt Leakage",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/"
+},
+{
+"id": "GOVERN 1.1",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/govern/"
+},
+{
+"id": "GOVERN 1.4",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/govern/"
+},
+{
+"id": "M1054",
+"title": "Software Configuration",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1054"
+},
+{
+"id": "A04:2025",
+"title": "Cryptographic Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/"
+}
+],
+"m365": [
+{
+"n": "Processing outside required geography",
+"c": [
+{
+"n": "Enable and configure Microsoft Advanced Data Residency (ADR) and Multi-Geo Capabilities for Copilot workloads to ensure data processing and storage occur within required geographic boundaries.",
+"c": [
+"Enable Microsoft Advanced Data Residency (ADR) for Copilot workloads",
+"Configure Multi-Geo Capabilities for Copilot workloads"
+]
+}
+],
+"fw": [
+{
+"id": "A02:2025",
+"title": "Security Misconfiguration",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+}
+],
+"m": "Copilot processes or stores data outside approved regions, breaking data residency and sovereignty commitments."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-06",
+"name": "Data Retention and Deletion Policies",
+"obj": "Apply retention and deletion policies to Copilot interaction data and referenced content",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "MEASURE 2.7",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/measure/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "AML.M0004",
+"title": "Restrict Number of AI Model Queries",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0004"
+}
+],
+"m365": [
+{
+"n": "Missing or misconfigured retention policies",
+"c": [
+{
+"n": "Configure and apply retention labels and auto-apply retention label policies for Copilot Experiences and referenced cloud attachments in Microsoft Purview.",
+"c": [
+"Configure and apply retention labels for Copilot Experiences and referenced cloud attachments"
+]
+}
+],
+"fw": [
+{
+"id": "A02:2025",
+"title": "Security Misconfiguration",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+},
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+}
+],
+"m": "Absent or misconfigured Purview retention labels and policies leave Copilot interaction data and referenced content neither retained nor deleted as policy requires."
+},
+{
+"n": "Legacy data outside retention coverage",
+"c": [
+{
+"n": "Regularly audit and update retention label policies to include new and legacy Copilot data types and referenced content.",
+"c": [
+"Audit and update retention label policies to include legacy and orphaned Copilot data and referenced files"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "A02:2025",
+"title": "Security Misconfiguration",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+}
+],
+"m": "Orphaned and legacy Copilot interaction data and referenced files fall outside current retention policies and persist unintentionally."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-07",
+"name": "Data Integrity Protections",
+"obj": "Safeguard Copilot-accessed and generated data from unauthorized modification or corruption",
+"frameworks": [
+{
+"id": "LLM08:2025",
+"title": "Vector and Embedding Weaknesses",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/"
+},
+{
+"id": "ASI07",
+"title": "Insecure Inter-Agent Communication",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "ASI09",
+"title": "Human-Agent Trust Exploitation",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "A08:2025",
+"title": "Software or Data Integrity Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A08_2025-Software_or_Data_Integrity_Failures/"
+},
+{
+"id": "M1025",
+"title": "Privileged Process Integrity",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1025"
+},
+{
+"id": "T1553.006",
+"title": "Code Signing Policy Modification",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1553/006"
+}
+],
+"m365": [
+{
+"n": "Unauthorized modification of Copilot data",
+"c": [
+{
+"n": "Enforce strict role-based access control (RBAC) and logical isolation of tenant data for Copilot.",
+"c": [
+"Monitor audit logs for unauthorized changes to Copilot-accessed or generated data"
+]
+}
+],
+"fw": [
+{
+"id": "T1565.001",
+"title": "Stored Data Manipulation",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1565/001"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "LLM06:2025",
+"title": "Excessive Agency",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+}
+],
+"m": "Weak access controls or privilege escalation let unauthorized actors alter data Copilot accesses or generates."
+},
+{
+"n": "Tampering via plugins or connectors",
+"c": [
+{
+"n": "Restrict plugin and connector permissions, and regularly audit their configurations and activity logs.",
+"c": [
+"Restrict plugin and connector permissions for Copilot and regularly audit their configurations and activity logs"
+]
+}
+],
+"fw": [
+{
+"id": "ASI04",
+"title": "Agentic Supply Chain Vulnerabilities",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "AML.T0099",
+"title": "AI Agent Tool Data Poisoning",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0099"
+},
+{
+"id": "T1565.001",
+"title": "Stored Data Manipulation",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1565/001"
+}
+],
+"m": "Compromised or misconfigured Copilot plugins and connectors are used to tamper with or corrupt the data Copilot accesses or generates."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-08",
+"name": "Audit Logging and Monitoring",
+"obj": "Maintain audit logs of Copilot data access and actions for accountability and incident response",
+"frameworks": [
+{
+"id": "LLM05:2025",
+"title": "Improper Output Handling",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+},
+{
+"id": "ASI02",
+"title": "Tool Misuse and Exploitation",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "A09:2025",
+"title": "Security Logging & Alerting Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A09_2025-Security_Logging_and_Alerting_Failures/"
+},
+{
+"id": "MANAGE 4.1",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/manage/"
+},
+{
+"id": "GOVERN 1.1",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/govern/"
+},
+{
+"id": "AML.M0024",
+"title": "AI Telemetry Logging",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0024"
+},
+{
+"id": "AML.M0029",
+"title": "Human In-the-Loop for AI Agent Actions",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0029"
+},
+{
+"id": "M1047",
+"title": "Audit",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1047"
+},
+{
+"id": "T1685.004",
+"title": "Disable or Modify Linux Audit System Log",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1685/004"
+}
+],
+"m365": [
+{
+"n": "Copilot activity not logged",
+"c": [
+{
+"n": "Enable and configure comprehensive audit logging for all Copilot data access and actions in Microsoft Purview.",
+"c": [
+"Enable and configure comprehensive audit logging for all Copilot data access and actions in Microsoft Purview"
+]
+}
+],
+"fw": [
+{
+"id": "A09:2025",
+"title": "Security Logging & Alerting Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A09_2025-Security_Logging_and_Alerting_Failures/"
+},
+{
+"id": "T1685.002",
+"title": "Disable or Modify Cloud Log",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1685/002"
+}
+],
+"m": "Misconfiguration or audit log gaps leave Copilot data access and actions unrecorded in Purview."
+},
+{
+"n": "Audit logs tampered or deleted",
+"c": [
+{
+"n": "Enforce strict access controls and retention policies for Copilot audit logs, and monitor for unauthorized changes or deletions.",
+"c": [
+"Enforce strict access controls and retention policies for Copilot audit logs, and monitor for unauthorized changes or deletions"
+]
+}
+],
+"fw": [
+{
+"id": "T1070",
+"title": "Indicator Removal",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1070"
+},
+{
+"id": "T1685.002",
+"title": "Disable or Modify Cloud Log",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1685/002"
+},
+{
+"id": "A09:2025",
+"title": "Security Logging & Alerting Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A09_2025-Security_Logging_and_Alerting_Failures/"
+}
+],
+"m": "Copilot audit logs are altered or deleted, destroying the record needed for incident response and accountability."
+},
+{
+"n": "Excessive access to audit logs",
+"c": [
+{
+"n": "Restrict access to Copilot audit logs to authorized personnel only and monitor for unauthorized access attempts.",
+"c": [
+"Restrict access to Copilot audit logs to authorized personnel only and monitor for unauthorized access attempts"
+]
+}
+],
+"fw": [
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+}
+],
+"m": "Over-broad or unauthorized access to Copilot audit logs exposes sensitive operational and user data, undermining privacy and incident response."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-09",
+"name": "Data Loss Prevention (DLP) Policies",
+"obj": "Apply DLP controls to prevent Copilot from exposing or exfiltrating sensitive data",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "ASI02",
+"title": "Tool Misuse and Exploitation",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "MEASURE 2.7",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/measure/"
+},
+{
+"id": "AML.T0051",
+"title": "LLM Prompt Injection",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0051"
+},
+{
+"id": "AML.M0004",
+"title": "Restrict Number of AI Model Queries",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0004"
+},
+{
+"id": "T1530",
+"title": "Data from Cloud Storage",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1530"
+},
+{
+"id": "M1054",
+"title": "Software Configuration",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1054"
+}
+],
+"m365": [
+{
+"n": "No DLP enforcement on Copilot",
+"c": [
+{
+"n": "Apply and enforce Microsoft Purview DLP policies for the Microsoft 365 Copilot location to detect and block sensitive data in prompts and responses.",
+"c": [
+"Configure and enforce DLP policies for Microsoft 365 Copilot location"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "With no Purview DLP policy for the Microsoft 365 Copilot location, sensitive data flows freely through prompts and responses."
+},
+{
+"n": "Exposure via external email or web grounding",
+"c": [
+{
+"n": "Configure DLP policies to restrict Copilot from using external emails and web search as grounding data when prompts contain sensitive information types (SITs).",
+"c": [
+"Restrict Copilot from referencing external emails and web search as grounding data when prompts contain sensitive information types (SITs)"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+},
+{
+"id": "T1114",
+"title": "Email Collection",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1114"
+}
+],
+"m": "Copilot grounds answers on external emails or web search outside DLP scope, indirectly surfacing sensitive data."
+},
+{
+"n": "Incomplete or outdated SIT coverage",
+"c": [
+{
+"n": "Regularly update DLP policies to include all relevant and newly identified SITs based on evolving organizational and regulatory requirements.",
+"c": [
+"Update DLP policies for Microsoft 365 Copilot to include all relevant and new sensitive information types (SITs)"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "DLP policies with missing or stale sensitive information type (SIT) definitions fail to detect sensitive data in Copilot interactions."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-10",
+"name": "Oversharing Prevention",
+"obj": "Restrict Copilot from surfacing data beyond intended recipients or contexts",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "ASI01",
+"title": "Agent Goal Hijack",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "MEASURE 2.7",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/measure/"
+},
+{
+"id": "AML.T0051",
+"title": "LLM Prompt Injection",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0051"
+},
+{
+"id": "AML.M0004",
+"title": "Restrict Number of AI Model Queries",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0004"
+},
+{
+"id": "TA0003",
+"title": "Persistence",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/tactics/TA0003"
+}
+],
+"m365": [
+{
+"n": "Restricted Content Discovery not enabled",
+"c": [
+{
+"n": "Enable Restricted Content Discovery on sensitive SharePoint sites to prevent Copilot from surfacing their content beyond intended recipients.",
+"c": [
+"Enable Restricted Content Discovery on sensitive SharePoint sites"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "Sensitive SharePoint sites without Restricted Content Discovery stay discoverable, so Copilot surfaces their content to unintended users."
+},
+{
+"n": "Broad or unreviewed site permissions",
+"c": [
+{
+"n": "Restrict SharePoint site access using Microsoft 365 groups or Microsoft Entra security groups, and regularly review permissions using DAG reports.",
+"c": [
+"Restrict SharePoint site access using Microsoft 365 groups or Microsoft Entra security groups, and regularly review permissions using DAG reports."
+]
+}
+],
+"fw": [
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+}
+],
+"m": "Too-broad or unreviewed SharePoint site permissions let Copilot surface content to users who should not see it."
+},
+{
+"n": "Overshared or unmonitored sharing links",
+"c": [
+{
+"n": "Monitor and restrict sharing link creation and usage on sensitive SharePoint sites using DAG sharing links activity reports.",
+"c": [
+"Monitor and restrict sharing link creation and usage on sensitive SharePoint sites using DAG sharing links activity reports."
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "T1213.002",
+"title": "Sharepoint",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/techniques/T1213/002"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+}
+],
+"m": "Overshared links and unmonitored sharing activity let Copilot surface content to unintended users."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-11",
+"name": "Information Rights Management (IRM)",
+"obj": "Apply IRM to restrict actions (copy, print, forward) on Copilot-accessed content",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "A01:2025",
+"title": "Broken Access Control",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/"
+},
+{
+"id": "MEASURE 2.7",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/measure/"
+},
+{
+"id": "AML.T0051",
+"title": "LLM Prompt Injection",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0051"
+}
+],
+"m365": [
+{
+"n": "IRM not enforced on Copilot output",
+"c": [
+{
+"n": "Apply sensitivity labels with usage rights that restrict actions, and use DLP policies to block copying or sharing of sensitive content in Copilot responses.",
+"c": [
+"Configure DLP policies to block copying or sharing of sensitive content in Copilot responses"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "IRM restrictions apply only on file download, not when Copilot accesses or summarizes the file, so users copy, print, or forward sensitive information via its responses."
+},
+{
+"n": "Unsupported or misconfigured labels by file type",
+"c": [
+{
+"n": "Ensure all sensitive content types are covered by correctly configured sensitivity labels with IRM restrictions, and verify Copilot support for these labels and file types.",
+"c": [
+"Audit and update sensitivity label policies to ensure all supported file types in Copilot are covered by IRM restrictions"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+},
+{
+"id": "A02:2025",
+"title": "Security Misconfiguration",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+}
+],
+"m": "IRM or sensitivity labels that are misconfigured or unsupported for certain file types let Copilot surface that content without copy, print, or forward restrictions."
+}
+],
+"cs": [],
+"aws": []
+},
+{
+"id": "DP-12",
+"name": "Privacy and Responsible AI Controls",
+"obj": "Enforce privacy and responsible AI policies for Copilot data handling and user interactions",
+"frameworks": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "LLM05:2025",
+"title": "Improper Output Handling",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+},
+{
+"id": "ASI02",
+"title": "Tool Misuse and Exploitation",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "ASI03",
+"title": "Identity and Privilege Abuse",
+"framework": "OWASP Agentic Top 10 2026",
+"url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+},
+{
+"id": "MAP 1.6",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/map/"
+},
+{
+"id": "GOVERN 1.4",
+"title": "",
+"framework": "NIST AI RMF 1.0",
+"url": "https://airc.nist.gov/airmf-resources/playbook/govern/"
+},
+{
+"id": "AML.M0027",
+"title": "Single-User AI Agent Permissions Configuration",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0027"
+},
+{
+"id": "AML.M0026",
+"title": "Privileged AI Agent Permissions Configuration",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/mitigations/AML.M0026"
+},
+{
+"id": "M1018",
+"title": "User Account Management",
+"framework": "MITRE ATT&CK",
+"url": "https://attack.mitre.org/mitigations/M1018"
+},
+{
+"id": "A04:2025",
+"title": "Cryptographic Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/"
+}
+],
+"m365": [
+{
+"n": "Private data exposed in interactions",
+"c": [
+{
+"n": "Configure Communication Compliance policies to detect and remediate inappropriate or risky Copilot interactions involving sensitive or private data.",
+"c": [
+"Configure Communication Compliance policy for Copilot to detect sensitive data exposure"
+]
+}
+],
+"fw": [
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+},
+{
+"id": "AML.T0057",
+"title": "LLM Data Leakage",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0057"
+}
+],
+"m": "Copilot prompts or responses surface sensitive or private data, breaching privacy and responsible AI policies."
+},
+{
+"n": "Inappropriate or harmful outputs",
+"c": [
+{
+"n": "Configure Communication Compliance policies to detect and remediate inappropriate or harmful Copilot interactions and outputs.",
+"c": [
+"Configure Communication Compliance policy for Copilot to detect inappropriate or harmful outputs"
+]
+}
+],
+"fw": [
+{
+"id": "LLM05:2025",
+"title": "Improper Output Handling",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+},
+{
+"id": "AML.T0048.001",
+"title": "Reputational Harm",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0048.001"
+},
+{
+"id": "AML.T0054",
+"title": "LLM Jailbreak",
+"framework": "MITRE ATLAS",
+"url": "https://atlas.mitre.org/techniques/AML.T0054"
+}
+],
+"m": "Copilot generates offensive or harmful content in prompts or responses, violating responsible AI policies."
+},
+{
+"n": "Gaps in Communication Compliance coverage",
+"c": [
+{
+"n": "Regularly audit and update Communication Compliance policies to ensure comprehensive monitoring of Copilot interactions and outputs.",
+"c": [
+"Audit and update Communication Compliance policies to ensure comprehensive Copilot monitoring"
+]
+}
+],
+"fw": [
+{
+"id": "A09:2025",
+"title": "Security Logging & Alerting Failures",
+"framework": "OWASP Top 10 2025",
+"url": "https://owasp.org/Top10/2025/A09_2025-Security_Logging_and_Alerting_Failures/"
+},
+{
+"id": "LLM02:2025",
+"title": "Sensitive Information Disclosure",
+"framework": "OWASP LLM Top 10 2025",
+"url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+}
+],
+"m": "Misconfigured or incomplete Communication Compliance policies leave Copilot interactions unmonitored, so privacy and responsible AI violations go undetected."
+}
+],
+"cs": [],
+"aws": []
+}
+];
+const TYPE = {
+  root:{label:'Domain', color:'--c-root', r:9},
+  control:{label:'Control', color:'--c-control', r:8},
+  estate:{label:'Estate', color:null, r:7},
+  threat:{label:'Threat', color:'--c-threat', r:6},
+  mitigation:{label:'Mitigation', color:'--c-mit', r:6},
+  config:{label:'Configuration', color:'--c-cfg', r:4}
+};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+// lucide icons (the set lebu uses), inline
+const ICON = {
+  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  sliders:'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  code:'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',compass:'<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>',
+  check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  tree:'<path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/>',
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const TYPE_ICON = { root:'layers', control:'shield', estate:'layers', threat:'alert', mitigation:'wrench', config:'sliders' };
+const colorVar = d => d.data.type === 'estate' ? '--c-' + d.data.estate : TYPE[d.data.type].color;
+const colorOf = d => css(colorVar(d));
+
+// Build the model (one estate: controls open straight into their threats)
+const model = { id:'root', type:'root', name:"M365 Copilot Data Protection", kids: CONTROLS.map(c => ({
+  id:c.id, type:'control', name:c.id + ' · ' + c.name, short:c.name, obj:c.obj, fw:c.frameworks || [], control:c.id,
+  kids: c.m365.map((t, i) => ({
+    id:c.id + '/t' + (i+1), type:'threat', name:t.n, mech:t.m || '', fw:t.fw || [], control:c.id, estate:'m365',
+    kids: t.c.map((m, j) => ({
+      id:c.id + '/t' + (i+1) + '/m' + (j+1), type:'mitigation', name:m.n, control:c.id, estate:'m365',
+      kids: m.c.map((cfg, k) => ({ id:c.id + '/t' + (i+1) + '/m' + (j+1) + '/c' + (k+1), type:'config', name:cfg, control:c.id, estate:'m365' }))
+    }))
+  }))
+}))};
+
+// Text wrapping for node labels
+function wrap(s, max, cap = 3){
+  const words = s.split(' '), lines = [];
+  let cur = '';
+  for (const w of words){
+    if ((cur + ' ' + w).trim().length > max && cur){ lines.push(cur); cur = w; }
+    else cur = (cur + ' ' + w).trim();
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > cap){ lines.length = cap; lines[cap - 1] = lines[cap - 1].replace(/\s*\S*$/, '') + '…'; }
+  return lines;
+}
+const MAXC = { root:16, control:24, estate:24, threat:28, mitigation:28, config:32 };
+
+const root = d3.hierarchy(model, d => d.kids);
+const ALL = root.descendants();
+ALL.forEach(d => { d.all = d.children || null; d.children = null; d.lines = wrap(d.data.name, MAXC[d.data.type]); });
+const setOpen = (d, v) => { d.children = v && d.all ? d.all : null; };
+const collapseDeep = d => { if (d.all) d.all.forEach(collapseDeep); setOpen(d, false); };
+const count = t => ALL.filter(d => d.data.type === t).length;
+document.getElementById('stats').textContent =
+  `${count('control')} controls · ${count('threat')} threats · ${count('mitigation')} mitigations · ${count('config')} configurations`;
+
+// Legend
+const legend = [['Control','--c-control'],['Microsoft 365 Copilot','--c-m365'],['Threat','--c-threat'],['Mitigation','--c-mit'],['Configuration','--c-cfg']];
+document.getElementById('legend').innerHTML = legend.map(([l, v]) => `<span><i style="background:var(${v})"></i>${l}</span>`).join('');
+
+// Layout
+let COL = [170, 270, 270, 270, 270];
+const PADX = 34;  // room for the connecting curve between a column's edge and the next column's nodes
+let COL_R = 0;
+let LS = 1;       // label scale: below ~230px columns the labels shrink a little (never under 78%) instead of overflowing
+function sizeCols(){
+  const w = svg.node().getBoundingClientRect().width || 1000;
+  // No Domain column: each graph IS one domain (its overview is the right page on arrival). Four equal columns.
+  const d = 0, r = w / 4;
+  COL = [d, r, r, r, r];
+  if (r !== COL_R){ COL_R = r; root.each(n => { n._shrink = 0; n._tries = 0; }); }  // new width: forget learned corrections
+  LS = Math.max(0.78, Math.min(1, r / 230));
+  svg.style('--ls', LS);
+  MAXC.root = Math.max(10, Math.floor((d - PADX - 26) / 8.6));
+  MAXC.control = Math.max(14, Math.floor((r - PADX - 30) / 7.6));
+  MAXC.threat = MAXC.mitigation = Math.max(14, Math.floor((r - PADX - 24) / 6.7));
+  MAXC.config = Math.max(14, Math.floor((r - PADX - 20) / 6.7));
+}
+const yAt = depth => COL.slice(0, depth).reduce((a, b) => a + b, 0);
+const ROW = 16;
+const tree = d3.tree().nodeSize([ROW, 1]).separation((a, b) =>
+  (nLines(a) + nLines(b)) / 2 + (a.parent === b.parent ? 1.1 : 1.8));
+
+const svg = d3.select('#g');
+const gZoom = svg.append('g');
+const gLinks = gZoom.append('g');
+const gNodes = gZoom.append('g');
+// Column header: one label per layer, follows horizontal pan and zoom but stays pinned to the top
+const LANES = ['Domain', 'Control', 'Threat', 'Mitigation', 'Configuration'];
+const gBands = svg.insert('g', ':first-child').attr('class', 'bands');
+const band = gBands.selectAll('rect').data(LANES).enter().append('rect');
+const gLanes = svg.append('g').attr('class', 'lanes');
+const laneHead = gLanes.append('rect').attr('class', 'lanehead').attr('height', 32);
+const lane = gLanes.selectAll('g').data(LANES).enter().append('g');
+lane.append('line').attr('y1', 0).attr('y2', 30);
+lane.append('text').attr('x', 6).attr('y', 19).text(d => d);
+function placeLanes(t){
+  const { width, height } = svg.node().getBoundingClientRect();
+  lane.attr('transform', (d, i) => `translate(${yAt(i)},0)`).attr('opacity', (d, i) => i <= deepest ? 1 : 0.45).attr('display', (d, i) => i ? null : 'none');
+  lane.select('line').attr('y1', 0).attr('y2', height).attr('visibility', (d, i) => i > 1 ? 'visible' : 'hidden');
+  lane.select('text').attr('x', PADX).attr('y', 21);
+  band.attr('display', (d, i) => i ? null : 'none').attr('x', (d, i) => yAt(i)).attr('y', 0).attr('width', (d, i) => COL[i]).attr('height', height);
+  laneHead.attr('width', width);
+}
+let deepest = 1;
+const zoom = d3.zoom().scaleExtent([1, 1]).constrain(tr => d3.zoomIdentity.translate(0, clampTy(tr.y))).on('zoom', e => { gZoom.attr('transform', e.transform); placeLanes(e.transform); });
+svg.call(zoom).on('dblclick.zoom', null).on('dblclick', () => fitView(selected));
+// The wheel scrolls (no zoom).
+svg.on('wheel.zoom', null).on('wheel.pan', e => { e.preventDefault(); zoom.translateBy(svg, 0, -e.deltaY); }, { passive:false });
+// Refit when the frame changes size (the page sizes it to the window after load).
+let rsT, rsW = 0, rsH = 0;
+new ResizeObserver(([e]) => { const { width, height } = e.contentRect; if (Math.abs(width - rsW) < 2 && Math.abs(height - rsH) < 2) return; const first = !rsW; rsW = width; rsH = height; if (first) return; clearTimeout(rsT); rsT = setTimeout(() => { update(root); fitView(selected); }, 120); }).observe(svg.node());
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR = reduce ? 0 : 320;
+const linkPath = d3.linkHorizontal().x(d => d.y).y(d => d.x);
+
+let selected = null, matches = new Set(), focus = null;
+const ESTATE_NAME = 'Microsoft 365 Copilot';
+const NOUN = { control:['control','controls'], threat:['threat','threats'], mitigation:['fix','fixes'], config:['config','configs'] };
+const noun = (type, n) => n + ' ' + NOUN[type][n === 1 ? 0 : 1];
+// Readiness: configurations marked as in place, kept in this browser only.
+const DONE_KEY = 'lebu-graph-done:' + document.title;
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) {}
+const saveDone = () => { try { localStorage.setItem(DONE_KEY, JSON.stringify([...done])); } catch (e) {} };
+const leaves = d => d.data.type === 'config' ? [d] : (d.all || []).flatMap(leaves);
+const readiness = d => { const l = leaves(d); return [l.filter(c => done.has(c.data.id)).length, l.length]; };
+function showReady(){ const [n, tot] = readiness(root); document.getElementById('ready').textContent = n + ' of ' + tot + ' configurations in place'; }
+// Ask the advisor: inside lebu the page hands the question to the agent; opened on its own it goes to the agent's page.
+const AGENT = (location.pathname.match(/readymade\/([^/]+)\//) || [])[1];
+const canAsk = window.parent !== window || !!AGENT;
+function askQuestion(d){
+  const n = d.data.name, ctl = CONTROLS.find(c => c.id === d.data.control);
+  const node = ` (graph node ${d.data.id})`;
+  if (d.data.type === 'control') return `What should we put in place for ${ctl.id} ${ctl.name} in ${ESTATE_NAME}, and how do we verify it? Give the lineage of each configuration.${node}`;
+  if (d.data.type === 'threat') return `How do we check whether we are exposed to this in ${ESTATE_NAME}, and how do we fix it, with its lineage? Threat: ${n.trim()}${node}`;
+  if (d.data.type === 'mitigation') return `How do we implement this in ${ESTATE_NAME}, step by step, with its lineage? ${n.trim()}${node}`;
+  return `Walk me through this configuration from the control graph, with its lineage: where it is set in ${ESTATE_NAME}, the steps, how to verify it and the evidence to keep. ${n.trim()}${node}`;
+}
+/* lebu:remediation-button */
+let CODE = new Set();
+fetch(new URL('../remediation/index.json', location.href)).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !Array.isArray(j.controls)) return;
+  CODE = new Set(j.controls.map(c => c.id));
+  if (selected) select(selected);
+}).catch(() => {});
+function openCode(d){
+  const msg = { type:'lebu-graph-code', control:d.data.control, node:d.data.id, nodeType:d.data.type };
+  if (window.parent !== window) window.parent.postMessage(msg, location.origin);
+  else location.href = '/harness/agents/ready/' + AGENT + '?code=' + encodeURIComponent(d.data.control) + '&node=' + encodeURIComponent(d.data.id);
+}
+function askAdvisor(d){
+  const q = askQuestion(d);
+  if (window.parent !== window) window.parent.postMessage({ type:'lebu-graph-ask', question:q }, location.origin);
+  else location.href = '/harness/agents/ready/' + AGENT + '?ask=' + encodeURIComponent(q);
+}
+root.x0 = 0; root.y0 = 0;
+
+const MCTX = document.createElement('canvas').getContext('2d');
+const LABEL_PX = { root:[800, 15.5], control:[800, 13.5], other:[600, 12.5] };
+const labelFont = type => { const [wt, px] = LABEL_PX[type] || LABEL_PX.other; return `${wt} ${px * LS}px Nunito, ui-sans-serif, system-ui, sans-serif`; };
+function wrapPx(d, cap){
+  const type = d.data.type, r = TYPE[type].r;
+  let avail = COL[d.depth] - PADX - r - 7 - 22;  // the label's room inside its column, with a margin before the divider
+  if (!(avail > 60)) avail = 200;                 // the hidden domain node
+  avail -= d._shrink || 0;                        // correction learned from the rendered label (see update)
+  const font = labelFont(type);
+  const w = s => { MCTX.font = font; return MCTX.measureText(s).width; };
+  const countW = d.all && !d.children ? (MCTX.font = `500 ${10.5 * LS}px "IBM Plex Mono", ui-monospace, monospace`, MCTX.measureText('  ' + noun(d.all[0].data.type, d.all.length)).width) : 0;
+  const lines = [];
+  let cur = '';
+  // a word wider than the column (rare, very narrow screens) is hyphenated rather than allowed to cross the divider
+  const words = [];
+  for (const word of d.data.name.trim().split(/\s+/)){
+    let rest = word;
+    while (w(rest) > avail && rest.length > 4){
+      let k = rest.length - 1;
+      while (k > 2 && w(rest.slice(0, k) + '-') > avail) k--;
+      words.push(rest.slice(0, k) + '-'); rest = rest.slice(k);
+    }
+    words.push(rest);
+  }
+  for (const word of words){
+    const next = cur ? cur + ' ' + word : word;
+    if (cur && w(next) > avail){ lines.push(cur); cur = word; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  // the count follows the last line: if it does not fit, carry the last line's final words onto a new line
+  if (countW && lines.length && w(lines[lines.length - 1]) + countW > avail){
+    const words = lines[lines.length - 1].split(' '), carry = [];
+    while (words.length > 1 && w(words.join(' ')) + countW > avail) carry.unshift(words.pop());
+    if (carry.length){ lines[lines.length - 1] = words.join(' '); lines.push(carry.join(' ')); }
+    if (w(lines[lines.length - 1]) + countW > avail) lines.push('');
+  }
+  if (lines.length > cap){
+    lines.length = cap;
+    let l = lines[cap - 1];
+    while (l.includes(' ') && w(l + '…') + countW > avail) l = l.replace(/\s+\S+$/, '');
+    lines[cap - 1] = l.replace(/[,;:.]$/, '') + '…';
+  }
+  return lines;
+}
+// A threat's framework ids, shortened ("LLM02 · AML.T0057"), as many as fit its column.
+function fwTag(d){
+  if (d.data.type !== 'threat' || !(d.data.fw || []).length) return '';
+  const avail = COL[d.depth] - PADX - TYPE.threat.r - 7 - 22;
+  MCTX.font = `500 ${10 * LS}px "IBM Plex Mono", ui-monospace, monospace`;
+  let ids = d.data.fw.map(f => f.id.replace(/:20\d\d$/, ''));
+  while (ids.length > 1 && MCTX.measureText(ids.join(' · ')).width > avail) ids = ids.slice(0, -1);
+  return ids.join(' · ');
+}
+const nLines = d => d.lines.length + (fwTag(d) ? 1 : 0);
+function linkStart(n){
+  const r = TYPE[n.data.type].r;
+  return Math.min(n.y + r + 7 + (n.tw || 0) + 8, yAt(n.depth + 1) - 4);
+}
+function update(source){
+  sizeCols();
+  const path = new Set(selected ? selected.ancestors() : []);
+  root.each(d => { d.lines = wrapPx(d, 99); });
+  focus = selected && selected.depth >= 2 ? new Set([...selected.ancestors(), ...selected.descendants()]) : null;
+  tree(root);
+  root.each(d => { d.y = yAt(d.depth) + PADX; });
+  const nodes = root.descendants(), links = root.links();
+  const t = svg.transition().duration(DUR);
+
+  const node = gNodes.selectAll('g.node').data(nodes, d => d.data.id);
+  const enter = node.enter().append('g')
+    .attr('class', d => 'node t-' + d.data.type)
+    .attr('tabindex', 0).attr('role', 'button')
+    .attr('transform', `translate(${source.y0},${source.x0})`)
+    .attr('opacity', 0)
+    .on('click', (e, d) => { e.stopPropagation(); toggle(d); })
+    .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(d); } });
+  enter.append('circle').attr('class', 'ring');
+  enter.append('circle').attr('class', 'dot');
+  enter.append('path').attr('class', 'prog');
+  enter.append('text');
+
+  const all = enter.merge(node);
+  all.classed('sel', d => d === selected).classed('match', d => matches.has(d))
+     .classed('dim', d => !!focus && d.depth >= 2 && !focus.has(d))
+     .attr('aria-label', d => `${TYPE[d.data.type].label}: ${d.data.name}${d.all ? (d.children ? ', open' : ', closed') : ''}`);
+  all.select('.ring').attr('r', d => TYPE[d.data.type].r + (d.data.type === 'control' ? 9 : 4));
+  all.select('.prog').attr('d', d => {
+    if (d.data.type !== 'control') return null;
+    const [n, tot] = readiness(d);
+    return n ? d3.arc()({ innerRadius:TYPE.control.r + 3, outerRadius:TYPE.control.r + 6, startAngle:0, endAngle:2 * Math.PI * n / tot }) : null;
+  });
+  all.select('.dot')
+    .attr('r', d => TYPE[d.data.type].r)
+    .attr('stroke', colorOf).attr('stroke-width', 2)
+    .attr('fill', d => (d.all && !d.children) || !d.all ? colorOf(d) : css('--surface'));
+  all.select('text').each(function(d){
+    const el = d3.select(this).attr('x', TYPE[d.data.type].r + 7);
+    el.selectAll('tspan').remove();
+    const tag = fwTag(d), nl = d.lines.length, n = nl + (tag ? 1 : 0);
+    d.lines.forEach((ln, i) => {
+      const ts = el.append('tspan').attr('x', TYPE[d.data.type].r + 7)
+        .attr('dy', i === 0 ? `${0.35 - (n - 1) * 0.6}em` : '1.2em').text(ln);
+      if (i === nl - 1 && d.all && !d.children) el.append('tspan').attr('class', 'count').text('  ' + noun(d.all[0].data.type, d.all.length));
+      if (i === nl - 1 && d.data.type === 'config' && done.has(d.data.id)) el.append('tspan').attr('class', 'count ok').text('  ✓ in place');
+    });
+  });
+  all.select('text').each(function(d){ const tag = fwTag(d); if (tag) d3.select(this).append('tspan').attr('class', 'fwtag').attr('x', TYPE[d.data.type].r + 7).attr('dy', '1.3em').text(tag); });
+  // Check every rendered label against its column edge; one that still crosses it (font metrics differ from the
+  // canvas measure) is re-wrapped with exactly that much less room, at most three times.
+  let relayout = false;
+  all.select('text').each(function(d){ const b = this.getBBox(); d.tw = b.width; const over = b.x + b.width - (COL[d.depth] - PADX - 6);
+    if (d.depth > 0 && over > 0 && (d._tries || 0) < 3){ d._shrink = (d._shrink || 0) + over + 4; d._tries = (d._tries || 0) + 1; relayout = true; } });
+  if (relayout) setTimeout(() => update(source), 0);
+  all.transition(t).attr('transform', d => `translate(${d.y},${d.x})`).attr('opacity', 1);
+  node.exit().transition(t).attr('transform', `translate(${source.y},${source.x})`).attr('opacity', 0).remove();
+
+  const link = gLinks.selectAll('path.link').data(links, d => d.target.data.id);
+  link.enter().append('path').attr('class', 'link')
+    .attr('d', () => { const o = { x:source.x0, y:source.y0 }; return linkPath({ source:o, target:o }); })
+    .merge(link).attr('stroke', d => colorOf(d.target)).classed('dim', d => !!focus && d.target.depth >= 2 && !focus.has(d.target)).classed('root-link', d => d.source.depth === 0)
+    .transition(t).attr('d', d => linkPath({ source:{ x:d.source.x, y:linkStart(d.source) }, target:d.target }));
+  link.exit().transition(t).attr('d', () => { const o = { x:source.x, y:source.y }; return linkPath({ source:o, target:o }); }).remove();
+
+  root.each(d => { d.x0 = d.x; d.y0 = d.y; });
+  deepest = d3.max(nodes, d => d.depth);
+  placeLanes(d3.zoomTransform(svg.node()));
+  showReady();
+}
+
+// Estate filter: controls show only the chosen estate
+let estFilter = 'all';
+ALL.filter(d => d.data.type === 'control').forEach(d => { d.full = d.all; });
+function applyFilter(){
+  ALL.filter(d => d.data.type === 'control').forEach(d => {
+    const wasOpen = !!d.children;
+    d.all = estFilter === 'all' ? d.full : d.full.filter(e => e.data.estate === estFilter);
+    d.full.forEach(e => { if (!d.all.includes(e)) collapseDeep(e); });
+    setOpen(d, wasOpen);
+  });
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  estFilter = b.dataset.est;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  applyFilter();
+  if (selected && selected.data.estate && estFilter !== 'all' && selected.data.estate !== estFilter) selected = root;
+  select(selected || root);
+  update(root);
+}));
+
+// Fixed columns: the graph never zooms or slides sideways; it scrolls vertically and every open branch shows in full.
+function fitScale(){ return 1; }
+function contentY(){
+  const ns = root.descendants();
+  return [d3.min(ns, d => d.x - d.lines.length * 9) - 16, d3.max(ns, d => d.x + d.lines.length * 9) + 16];
+}
+function clampTy(y){
+  const H = svg.node().getBoundingClientRect().height, top = 44, bottom = 52, [x0, x1] = contentY();
+  const a = top - x0, b = H - bottom - x1;  // a: content top at the top edge, b: content bottom at the bottom edge
+  return Math.max(Math.min(a, b), Math.min(Math.max(a, b), y));
+}
+function fitView(focus){
+  const H = svg.node().getBoundingClientRect().height, top = 44, bottom = 52, f = focus || root, [x0, x1] = contentY();
+  // fits: centred; too tall: around the focus, or from the top when the domain itself is selected
+  const ty = x1 - x0 <= H - top - bottom ? top + (H - top - bottom - (x1 - x0)) / 2 - x0 : f === root ? top - x0 : top + (H - top - bottom) / 2 - f.x;
+  // zoom.transform skips the zoom's constrain, so clamp here: never empty space above the first node or below the last
+  svg.transition().duration(DUR).call(zoom.transform, d3.zoomIdentity.translate(0, clampTy(ty)));
+}
+function centerOn(d, frac){
+  const { width, height } = svg.node().getBoundingClientRect();
+  const k = d3.zoomTransform(svg.node()).k;
+  svg.transition().duration(DUR).call(zoom.transform,
+    d3.zoomIdentity.translate(width * (frac ?? 0.28) - d.y * k, height / 2 - d.x * k).scale(k));
+}
+
+function toggle(d){
+  if (d.all){
+    if (d.children) collapseDeep(d);
+    else {
+      if (document.getElementById('one').checked && d.parent) d.parent.all.forEach(s => { if (s !== d) collapseDeep(s); });
+      setOpen(d, true);
+    }
+  }
+  select(d);
+  update(d);
+  fitView(d);
+}
+
+function focusNode(n){
+  collapseDeep(root);
+  n.ancestors().forEach(a => setOpen(a, true));
+  select(n);
+  update(n);
+  fitView(n);
+}
+function openPath(d){ d.ancestors().forEach(a => setOpen(a, true)); }
+
+// Detail panel
+const panel = document.getElementById('panel');
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+function leafCount(d, type){ return d.all ? d.all.reduce((n, c) => n + (c.data.type === type ? 1 : 0) + leafCount(c, type), 0) : 0; }
+
+// Runbook lookup and rendering
+const RB_KEY = { threat:'threats', mitigation:'mitigations', config:'configs' };
+function rbOf(d){
+  const e = RUNBOOK[d.data.control] && RUNBOOK[d.data.control][d.data.estate];
+  return e && RB_KEY[d.data.type] && e[RB_KEY[d.data.type]] ? e[RB_KEY[d.data.type]][d.data.name] || null : null;
+}
+const codeify = s => esc(s)
+  .replace(/\b((?:New|Set|Get|Remove|Search|Add|Enable|Disable|Start|Invoke|Update|Connect)-[A-Za-z]+)\b/g, '<code>$1</code>')
+  .replace(/\b(aws [a-z0-9-]+ [a-z0-9-]+)/g, '<code>$1</code>')
+  .replace(/\b((?:aws|azurerm)_[a-z0-9_*]+|AWS::[A-Za-z0-9:]+)/g, '<code>$1</code>');
+const steps = (list) => `<ol>${list.map(s => `<li><span>${codeify(s)}</span></li>`).join('')}</ol>`;
+
+function runbookHTML(d){
+  const r = rbOf(d), ty = d.data.type;
+  if (ty === 'config'){
+    if (!r) return `<div class="rb"><p class="rb-none">No runbook written for this configuration yet.</p></div>`;
+    return `<div class="rb">
+      <div class="rb-head"><span class="ttl">Engineer runbook</span><button type="button" class="ticket">Copy as ticket</button></div>
+      <div><h3>Where it is configured</h3><div class="where">${codeify(r.where)}</div></div>
+      <div><h3>Build steps</h3>${steps(r.steps)}</div>
+      <dl>
+        <div><dt>Verify</dt><dd>${codeify(r.verify)}</dd></div>
+        <div><dt>Evidence to keep</dt><dd>${codeify(r.evidence)}</dd></div>
+        <div class="watch"><dt>Watch out for</dt><dd>${codeify(r.watch)}</dd></div>
+      </dl>
+      ${r.preview ? '<p class="rb-none">Preview feature: check current availability on the source page.</p>' : ''}
+      ${(r.sources || []).length ? `<div><h3>Sources (Microsoft Learn)</h3><ol>${r.sources.map(s => `<li><span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.date ? ` <span class="rb-none">· ${esc(s.date)}</span>` : ''}</span></li>`).join('')}</ol></div>` : ''}</div>`;
+  }
+  if (ty === 'threat' && r) return `<div class="rb threat">
+      <div class="rb-head"><span class="ttl">Check whether you are exposed</span><button type="button" class="ticket">Copy as ticket</button></div>
+      ${steps(r.check)}</div>`;
+  if (ty === 'mitigation' && r) return `<div class="rb">
+      <div class="rb-head"><span class="ttl">Done when</span><button type="button" class="ticket">Copy as ticket</button></div>
+      <p class="done">${codeify(r.doneWhen)}</p>
+      <p class="rb-none">Open a configuration below for its build steps.</p></div>`;
+  return '';
+}
+
+function ticketText(d){
+  const ctl = CONTROLS.find(c => c.id === d.data.control);
+  const head = `Control: ${ctl.id} ${ctl.name} · Estate: ${EST[d.data.estate]}`;
+  const link = `Generated by the Microsoft 365 Copilot Security Advisor (lebu.io)`;
+  const cfgBlock = (c, lvl) => {
+    const r = rbOf(c); if (!r) return `${lvl} ${c.data.name}\n(no runbook yet)\n`;
+    return `${lvl} ${c.data.name}\n**Where:** ${r.where}\n\n**Steps**\n${r.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n**Verify:** ${r.verify}\n**Evidence:** ${r.evidence}\n**Watch out:** ${r.watch}\n${(r.sources || []).length ? `\n**Sources**\n${r.sources.map((s, i) => `[${i + 1}] ${s.title}: ${s.url}`).join('\n')}\n` : ''}`;
+  };
+  const anc = n => d.ancestors().find(a => a.data.type === n);
+  if (d.data.type === 'config'){
+    const t = anc('threat'), m = anc('mitigation'), mr = rbOf(m);
+    return `## [${ctl.id}] ${d.data.name}\n${head}\nThreat: ${t.data.name}\nMitigation: ${m.data.name}${mr ? `\nDone when: ${mr.doneWhen}` : ''}\n\n${cfgBlock(d, '###')}\n${link}\n`;
+  }
+  if (d.data.type === 'mitigation'){
+    const r = rbOf(d), t = anc('threat');
+    return `## [${ctl.id}] ${d.data.name}\n${head}\nThreat: ${t.data.name}${r ? `\nDone when: ${r.doneWhen}` : ''}\n\n${d.all.map(c => cfgBlock(c, '###')).join('\n')}\n${link}\n`;
+  }
+  const r = rbOf(d);
+  return `## [${ctl.id}] Assess: ${d.data.name}\n${head}\n\n### Check whether we are exposed\n${r ? r.check.map((s, i) => `${i + 1}. ${s}`).join('\n') : '(no steps yet)'}\n\n### Mitigations\n${d.all.map(m => `- ${m.data.name}${rbOf(m) ? ` — done when: ${rbOf(m).doneWhen}` : ''}`).join('\n')}\n\n${link}\n`;
+}
+
+function copyText(text, okMsg){
+  const fallback = () => {
+    const out = document.getElementById('jsonOut');
+    out.innerHTML = '<textarea id="jsonText" aria-label="Copied text" readonly></textarea>';
+    const ta = document.getElementById('jsonText'); ta.value = text; ta.focus(); ta.select();
+    toast('Copy is blocked here. The text is selected in the panel.');
+  };
+  try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback); } catch (e) { fallback(); }
+}
+
+function select(d){
+  selected = d;
+  const ty = d.data.type, anc = d.ancestors().reverse().slice(1, -1);
+  const chipColor = `var(${colorVar(d)})`;
+  let desc = '';
+  if (ty === 'root') desc = 'Generated by the Microsoft 365 Copilot Security Advisor from Microsoft Learn and the security frameworks (OWASP, NIST AI RMF, MITRE ATLAS and ATT&CK). Each control opens into the threats it faces, each threat into the mitigations that address it, and each mitigation into the configurations that implement it.';
+  if (ty === 'control') desc = d.data.obj;
+  if (ty === 'estate') desc = `${EST[d.data.estate]} for ${d.parent.data.short}: ${leafCount(d,'threat')} threats, ${leafCount(d,'mitigation')} mitigations, ${leafCount(d,'config')} configurations.`;
+  if (ty === 'threat') desc = d.data.mech || `Addressed by ${d.all.length} mitigation${d.all.length > 1 ? 's' : ''} and ${leafCount(d,'config')} configurations.`;
+  if (ty === 'mitigation') desc = `Implemented by ${d.all.length} configuration${d.all.length > 1 ? 's' : ''}.`;
+
+  const chainTypes = ['root', 'control', 'threat', 'mitigation', 'config'];
+  const chainNodes = d.ancestors().reverse().filter(a => a !== d && chainTypes.includes(a.data.type));
+  const chain = chainNodes.length ? `<div class="chain">${chainNodes.map((a, ci) =>
+    `<div data-chain="${ci}" role="button" tabindex="0" title="Show in the graph" style="border-left-color:var(${colorVar(a)})"><b>${TYPE[a.data.type].label}</b>${esc(a.data.name)}</div>`).join('')}</div>` : '';
+
+  const kids = d.all && d.all.length ? `<div class="kids"><h3>${d.all.length} ${TYPE[d.all[0].data.type].label.toLowerCase()}${d.all.length > 1 ? 's' : ''}</h3><ul>${
+    d.all.map((c, i) => `<li><button type="button" data-kid="${i}"><span class="kico" style="color:var(${colorVar(c)})">${ico(TYPE_ICON[c.data.type])}</span><span>${esc(c.data.name)}</span>${c.all ? `<span class="n">${noun(c.all[0].data.type, c.all.length)}</span>` : (done.has(c.data.id) ? '<span class="n ok">✓ in place</span>' : (rbOf(c) ? `<span class="n">${rbOf(c).steps.length} steps</span>` : ''))}</button></li>`).join('')}</ul></div>` : '';
+  const rb = runbookHTML(d);
+
+  let href = '';
+  if (d.data.control){
+    const cid = d.data.control.toLowerCase();
+    href = PLAYBOOK + '#' + cid + (d.data.estate ? (d.data.estate === 'aws' ? '-e' : '-d') : '');
+  }
+  panel.innerHTML = `
+    <div class="phead">
+      <span class="chip" style="--c:${chipColor}">${ico(TYPE_ICON[ty])}${TYPE[ty].label}${d.data.control && ty !== 'control' ? ' · ' + d.data.control : ''}</span>
+      <h2>${esc(d.data.name)}</h2>
+      ${ty !== 'root' ? `<div class="pacts">${canAsk ? '<button type="button" class="askbtn">' + ico('compass') + 'Ask the advisor</button>' : ''}${canAsk && CODE.has(d.data.control) ? '<button type="button" class="codebtn">' + ico('code') + 'Remediation code</button>' : ''}${ty === 'config' ? `<button type="button" class="donebtn" aria-pressed="${done.has(d.data.id)}">${ico('check')}${done.has(d.data.id) ? 'In place' : 'Mark as in place'}</button>` : ''}</div>` : ''}
+    </div>
+    ${ty !== 'config' && leaves(d).length ? (() => { const [n, tot] = readiness(d); return `<div class="readybar"><div class="bar"><i style="width:${Math.round(100 * n / tot)}%"></i></div><span>${n} of ${tot} configurations in place</span></div>`; })() : ''}
+    ${anc.length ? `<div class="crumbs">${anc.map((a, i) => `<button type="button" data-anc="${i}">${esc(a.data.type === 'control' ? a.data.id : a.data.name)}</button>`).join('<span class="sep">›</span>')}</div>` : ''}
+    ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+    ${(d.data.type === 'control' || d.data.type === 'threat') && (d.data.fw || []).length ? `<div class="kids"><h3>${d.data.type === 'threat' ? 'This threat in the frameworks' : 'Frameworks'}</h3><ul>${d.data.fw.map(f => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.id)}</a> ${esc(f.title)} <span class="n">${esc(f.framework)}</span></li>`).join('')}</ul></div>` : ''}
+    ${chain}
+    ${rb}
+    ${kids}
+    <div class="actions">
+      ${d.all ? '<button type="button" id="expandAll">' + ico('tree') + 'Open everything below</button>' : ''}
+      
+    </div>
+    <div id="jsonOut"></div>`;
+  panel.querySelectorAll('[data-kid]').forEach(b => b.addEventListener('click', () => focusNode(d.all[+b.dataset.kid])));
+  panel.querySelectorAll('[data-chain]').forEach(b => {
+    const go = () => focusNode(chainNodes[+b.dataset.chain]);
+    b.addEventListener('click', go);
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
+  });
+  panel.querySelectorAll('[data-anc]').forEach(b => b.addEventListener('click', () => { const a = anc[+b.dataset.anc]; select(a); update(a); fitView(a); }));
+  panel.scrollTop = 0;
+  const db = panel.querySelector('.donebtn');
+  if (db) db.addEventListener('click', () => {
+    const on = !done.has(d.data.id);
+    on ? done.add(d.data.id) : done.delete(d.data.id); saveDone();
+    select(d); update(d); toast(on ? 'Marked as in place' : 'Marked as not in place');
+  });
+  const ab = panel.querySelector('.askbtn');
+  if (ab) ab.addEventListener('click', () => askAdvisor(d));
+  const cb = panel.querySelector('.codebtn');
+  if (cb) cb.addEventListener('click', () => openCode(d));
+  /* lebu:action-bar */
+  const bar = document.createElement('div'); bar.className = 'pbar';
+  [ab, cb].forEach(b => { if (b) bar.appendChild(b); });
+  if (bar.children.length) panel.appendChild(bar);
+  const pa = panel.querySelector('.pacts'); if (pa && !pa.children.length) pa.remove();
+  /* lebu:graph-full-width */
+  const doneBtn = panel.querySelector('.donebtn'); if (doneBtn) bar.appendChild(doneBtn);
+  if (bar.children.length) {
+    const nm = document.createElement('div'); nm.className = 'pname';
+    const chip = panel.querySelector('.chip'); const h = panel.querySelector('h2');
+    nm.innerHTML = (chip ? '<span class="pkind">' + chip.textContent + '</span>' : '') + (h ? '<span class="ptitle">' + h.innerHTML + '</span>' : '');
+    bar.insertBefore(nm, bar.firstChild); if (!bar.parentNode) panel.appendChild(bar);
+  }
+  const tk = panel.querySelector('.ticket');
+  if (tk) tk.addEventListener('click', () => copyText(ticketText(d), 'Copied as a markdown ticket'));
+  const ex = document.getElementById('expandAll');
+  if (ex) ex.addEventListener('click', () => { (function openAll(n){ setOpen(n, true); (n.all || []).forEach(openAll); })(d); update(d); fitView(d); });
+}
+
+// Search
+let qTimer;
+document.getElementById('q').addEventListener('input', e => {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => {
+    const q = e.target.value.trim().toLowerCase();
+    matches = new Set();
+    collapseDeep(root); setOpen(root, true);
+    if (q.length >= 3){
+      ALL.forEach(d => {
+        const inView = estFilter === 'all' || !d.data.estate || d.data.estate === estFilter;
+        if (d.depth > 0 && inView && d.data.name.toLowerCase().includes(q)) matches.add(d);
+      });
+      matches.forEach(d => { if (d.parent) openPath(d.parent); });
+      toast(matches.size ? `${matches.size} match${matches.size > 1 ? 'es' : ''} highlighted` : 'No matches');
+    }
+    update(root);
+    fitView([...matches][0]);
+  }, 250);
+});
+
+// Toolbar
+function initialTransform(){
+  const { height } = svg.node().getBoundingClientRect();
+  return d3.zoomIdentity.translate(40, height / 2).scale(0.95);
+}
+document.getElementById('collapse').addEventListener('click', () => {
+  matches = new Set(); document.getElementById('q').value = '';
+  collapseDeep(root); setOpen(root, true); select(root); update(root);
+  svg.transition().duration(DUR).call(zoom.transform, initialTransform());
+});
+document.getElementById('fit').addEventListener('click', () => centerOn(selected || root, selected && selected !== root ? 0.28 : 0.05));
+
+function graphJSON(){
+  const nodes = ALL.map(d => ({ id:d.data.id, type:d.data.type, label:d.data.name, control:d.data.control || null, estate:d.data.estate || null }));
+  const rel = { control:'HAS_CONTROL', estate:'IMPLEMENTED_IN', threat:'FACES', mitigation:'MITIGATED_BY', config:'CONFIGURED_BY' };
+  const edges = ALL.filter(d => d.parent).map(d => ({ from:d.parent.data.id, to:d.data.id, rel:rel[d.data.type] }));
+  return JSON.stringify({ nodes, edges }, null, 2);
+}
+document.getElementById('copy').addEventListener('click', () => {
+  const json = graphJSON(), n = ALL.length, m = ALL.length - 1;
+  const fallback = () => {
+    const out = document.getElementById('jsonOut');
+    out.innerHTML = '<textarea id="jsonText" aria-label="Graph JSON" readonly></textarea>';
+    const ta = document.getElementById('jsonText'); ta.value = json; ta.focus(); ta.select();
+    toast('Copy is blocked here. The JSON is selected in the panel.');
+  };
+  try {
+    navigator.clipboard.writeText(json).then(() => toast(`Copied graph JSON: ${n} nodes, ${m} edges`), fallback);
+  } catch (e) { fallback(); }
+});
+
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+// Re-colour on theme change
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update(root));
+new MutationObserver(() => update(root)).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+
+// Opening state: controls visible, DP-01 opened down to one Microsoft 365 Copilot chain as an example
+setOpen(root, true);
+const dp01 = root.all[0], th = dp01.all[0], mit = th.all[0], cfg0 = (mit.all || [mit])[0];
+root.x0 = 0; root.y0 = 0;
+select(root);
+update(root);
+// A short window cannot show the open chain and all twelve controls legibly: open on the controls alone.
+requestAnimationFrame(() => fitView(root));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { update(root); fitView(selected); });
+</script>
+
+</body></html>
